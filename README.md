@@ -14,10 +14,21 @@ GitHub Pages: https://roflan-porvalo.github.io/kinopolka/
 
 Требуется [Node.js](https://nodejs.org).
 
+## Windows
+
+Скачать: https://roflan-porvalo.github.io/kinopolka/desktop/Kinopolka-1.0.0-win64.zip
+
+Приложение автономно: интерфейс встроен в exe и открывается в собственном окне, без браузера
+и без интернета. Распакуйте архив целиком и запустите `Kinopolka.exe`; рядом должен лежать
+`WebView2Loader.dll`. Windows 10/11, 64-бит.
+
+Данные хранятся в `%LOCALAPPDATA%\Kinopolka\WebView2`, резервная копия сохраняется через
+обычный диалог Windows. Нужен компонент Microsoft Edge WebView2 Runtime — в Windows 10/11
+он обычно уже установлен вместе с Edge.
+
 ## Android
 
 Скачать APK: https://roflan-porvalo.github.io/kinopolka/android/kinopolka-1.1.0.apk
-
 Страница релиза: https://github.com/Roflan-Porvalo/kinopolka/releases/latest
 
 Приложение полностью автономно: интерфейс упакован внутрь APK и открывается в отдельном
@@ -61,4 +72,5 @@ GitHub Pages: https://roflan-porvalo.github.io/kinopolka/
 - `fonts/` — локальный шрифт Manrope (офлайн, без Google Fonts);
 - `robots.txt`, `.nojekyll` — служебные файлы для GitHub Pages;
 - `.well-known/assetlinks.json` — подтверждение связи старой TWA-версии с сайтом;
-- `android/kinopolka-1.1.0.apk` — автономное Android-приложение (работает офлайн).
+- `android/kinopolka-1.1.0.apk` — автономное Android-приложение (работает офлайн);
+- `desktop/Kinopolka-1.0.0-win64.zip` — автономное приложение для Windows (работает офлайн).
