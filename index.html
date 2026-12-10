@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Кинополка — коллекция фильмов, сериалов и аниме</title>
+  <meta name="description" content="Личная полка фильмов, сериалов и аниме: что посмотрено, что смотрю и что хочется посмотреть.">
+  <meta name="theme-color" content="#07090f">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    (function () {
+      try {
+        if (localStorage.getItem('kinopolka.theme') === 'light') {
+          document.documentElement.dataset.theme = 'light';
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" class="svg-sprite" aria-hidden="true">
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8.5 5.6c0-.9 1-1.5 1.8-1L19 11.1c.8.5.8 1.7 0 2.2l-8.7 6.1c-.8.6-1.8 0-1.8-.9V5.6Z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7.2"/><path d="m20.2 20.2-3.8-3.8"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.2 4.2l1.6 1.6M18.2 18.2l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.2 19.8l1.6-1.6M18.2 5.8l1.6-1.6"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.4 14.6A8.4 8.4 0 0 1 9.4 3.6a8.4 8.4 0 1 0 11 11Z"/></symbol>
+    <symbol id="i-dots" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.4" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3.5v11.3M7.5 10.5l4.5 4.5 4.5-4.5M4.5 19.5h15"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V3.7M7.5 8.2 12 3.7l4.5 4.5M4.5 19.5h15"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 2.7l2.9 5.8 6.4.9-4.7 4.6 1.1 6.4-5.7-3-5.7 3 1.1-6.4L2.7 9.4l6.4-.9L12 2.7Z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20h4l10.5-10.5a2.4 2.4 0 0 0-3.4-3.4L4.6 16.6 4 20Z"/><path d="m13.8 7.5 2.7 2.7"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 6.5h16M9.5 3.5h5M6.5 6.5l.8 13a2 2 0 0 0 2 1.9h5.4a2 2 0 0 0 2-1.9l.8-13M10 10.5v7M14 10.5v7"/></symbol>
+    <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M6.5 3.8h11a1 1 0 0 1 1 1v15.5l-6.5-4-6.5 4V4.8a1 1 0 0 1 1-1Z"/></symbol>
+    <symbol id="i-play-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.7"/><path d="M10.2 9.1v5.8l4.7-2.9-4.7-2.9Z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.7"/><path d="m8 12.3 2.6 2.6 5.4-5.6"/></symbol>
+    <symbol id="i-x-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.7"/><path d="m9.3 9.3 5.4 5.4M14.7 9.3l-5.4 5.4"/></symbol>
+    <symbol id="i-film" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M7.5 4.5v15M16.5 4.5v15M3 9h4.5M3 15h4.5M16.5 9H21M16.5 15H21"/></symbol>
+    <symbol id="i-tv" viewBox="0 0 24 24"><rect x="3" y="6.5" width="18" height="12" rx="2.5"/><path d="m8.5 2.8 3.5 3.7 3.5-3.7"/></symbol>
+    <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M12 3.2c.8 4.1 2.7 6 6.8 6.8-4.1.8-6 2.7-6.8 6.8-.8-4.1-2.7-6-6.8-6.8 4.1-.8 6-2.7 6.8-6.8Z"/><path d="M19 15.2c.35 1.9 1.25 2.8 3.15 3.15-1.9.35-2.8 1.25-3.15 3.15-.35-1.9-1.25-2.8-3.15-3.15 1.9-.35 2.8-1.25 3.15-3.15Z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-collection" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="5" rx="2"/><rect x="3" y="12" width="18" height="3" rx="1.5"/><rect x="3" y="18" width="12" height="3" rx="1.5"/></symbol>
+    <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6.5h11M9 12h11M9 17.5h11"/><circle cx="4.5" cy="6.5" r="1" fill="currentColor" stroke="none"/><circle cx="4.5" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="4.5" cy="17.5" r="1" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.7"/><path d="M12 11v5.3"/><circle cx="12" cy="7.8" r=".9" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.6 4.6L19.5 6.8"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.6 21 19.5H3L12 3.6Z"/><path d="M12 9.5v4.2"/><circle cx="12" cy="16.7" r=".9" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-note" viewBox="0 0 24 24"><path d="M5 4.5h14v10l-5 5H5v-15Z"/><path d="M14 19.3V15h4.8M9 9h6M9 12.5h3"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20.1S3.7 15.2 3.7 9.7a4.6 4.6 0 0 1 8.3-2.6 4.6 4.6 0 0 1 8.3 2.6c0 5.5-8.3 10.4-8.3 10.4Z"/></symbol>
+    <symbol id="i-dice" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.2" fill="currentColor" stroke="none"/><circle cx="15" cy="9" r="1.2" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="9" cy="15" r="1.2" fill="currentColor" stroke="none"/><circle cx="15" cy="15" r="1.2" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V11M10 20V4M16 20v-6M2.5 20h19"/></symbol>
+    <symbol id="i-text" viewBox="0 0 24 24"><path d="M5 4.5h11l3 3v12H5v-15Z"/><path d="M8.5 9h7M8.5 12.5h5M8.5 16h3"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 20 6v5.2c0 4.9-3.4 8.4-8 9.8-4.6-1.4-8-4.9-8-9.8V6l8-3Z"/><path d="m8.6 11.7 2.3 2.3 4.5-4.7"/></symbol>
+  </svg>
+
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark"><svg class="icon icon--fill"><use href="#i-play"/></svg></div>
+        <div class="brand-text"><strong>Кинополка</strong><span>твоя коллекция кино</span></div>
+      </div>
+
+      <nav class="side-nav" aria-label="Статусы коллекции">
+        <p class="nav-label">Коллекция</p>
+        <button type="button" class="nav-item" data-status-filter="all">
+          <svg class="icon"><use href="#i-collection"/></svg><span>Все тайтлы</span><b class="nav-count" data-count="all">0</b>
+        </button>
+        <button type="button" class="nav-item" data-status-filter="want">
+          <svg class="icon"><use href="#i-bookmark"/></svg><span>Хочу посмотреть</span><b class="nav-count" data-count="want">0</b>
+        </button>
+        <button type="button" class="nav-item" data-status-filter="watching">
+          <svg class="icon"><use href="#i-play-circle"/></svg><span>Смотрю</span><b class="nav-count" data-count="watching">0</b>
+        </button>
+        <button type="button" class="nav-item" data-status-filter="watched">
+          <svg class="icon"><use href="#i-check-circle"/></svg><span>Просмотрено</span><b class="nav-count" data-count="watched">0</b>
+        </button>
+        <button type="button" class="nav-item" data-status-filter="dropped">
+          <svg class="icon"><use href="#i-x-circle"/></svg><span>Брошено</span><b class="nav-count" data-count="dropped">0</b>
+        </button>
+      </nav>
+
+      <div class="side-bottom">
+        <div class="progress-card">
+          <div class="progress-ring" id="collectionRing"><span id="ringValue">0%</span></div>
+          <div class="progress-copy"><strong>Прогресс полки</strong><span id="ringCaption">Пока пусто</span></div>
+        </div>
+        <p class="storage-note"><svg class="icon"><use href="#i-info"/></svg>Данные хранятся в вашем браузере</p>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="brand brand--mobile">
+          <div class="brand-mark"><svg class="icon icon--fill"><use href="#i-play"/></svg></div>
+          <div class="brand-text"><strong>Кинополка</strong><span>коллекция кино</span></div>
+        </div>
+
+        <div class="search">
+          <svg class="icon search-icon"><use href="#i-search"/></svg>
+          <input id="searchInput" type="search" placeholder="Найти фильм, сериал или аниме…" autocomplete="off" aria-label="Поиск по коллекции">
+          <kbd id="searchKbd">Ctrl K</kbd>
+        </div>
+
+        <div class="topbar-actions">
+          <button type="button" class="icon-btn" id="themeToggle" title="Включить светлую тему" aria-label="Сменить тему">
+            <svg class="icon"><use href="#i-sun"/></svg>
+          </button>
+          <div class="menu-wrap">
+            <button type="button" class="icon-btn" id="moreBtn" title="Ещё" aria-label="Ещё" aria-haspopup="menu" aria-expanded="false">
+              <svg class="icon"><use href="#i-dots"/></svg>
+            </button>
+            <div class="menu" id="moreMenu" role="menu" hidden>
+              <button type="button" class="menu-item" data-menu-action="export" role="menuitem">
+                <svg class="icon"><use href="#i-download"/></svg><span>Скачать резервную копию</span>
+              </button>
+              <button type="button" class="menu-item" data-menu-action="import" role="menuitem">
+                <svg class="icon"><use href="#i-upload"/></svg><span>Загрузить из файла</span>
+              </button>
+              <div class="menu-sep"></div>
+              <button type="button" class="menu-item" data-menu-action="text-import" role="menuitem">
+                <svg class="icon"><use href="#i-text"/></svg><span>Импорт из текста</span>
+              </button>
+              <button type="button" class="menu-item" data-menu-action="stats" role="menuitem">
+                <svg class="icon"><use href="#i-chart"/></svg><span>Статистика полки</span>
+              </button>
+              <div class="menu-sep"></div>
+              <button type="button" class="menu-item" data-menu-action="random" role="menuitem">
+                <svg class="icon"><use href="#i-dice"/></svg><span>Что посмотреть?</span>
+              </button>
+              <div class="menu-sep"></div>
+              <p class="menu-note">Ваши данные не уходят в интернет</p>
+            </div>
+          </div>
+          <button type="button" class="btn btn-primary" id="addBtn" title="Добавить тайтл" aria-label="Добавить тайтл">
+            <svg class="icon"><use href="#i-plus"/></svg><span>Добавить</span>
+          </button>
+        </div>
+      </header>
+
+      <aside class="backup-banner" id="backupBanner" hidden>
+        <span class="backup-icon"><svg class="icon"><use href="#i-shield"/></svg></span>
+        <div class="backup-copy">
+          <strong>Сохраните копию коллекции</strong>
+          <span id="backupText">Резервной копии ещё не было.</span>
+        </div>
+        <div class="backup-actions">
+          <button type="button" class="btn btn-primary" id="backupNow"><svg class="icon"><use href="#i-download"/></svg><span>Скачать</span></button>
+          <button type="button" class="backup-later" id="backupLater">Позже</button>
+        </div>
+      </aside>
+
+      <section class="page-head">
+        <div class="page-title-group">
+          <p class="eyebrow">Коллекция</p>
+          <div class="title-line">
+            <h1 id="pageTitle">Все тайтлы</h1>
+            <span class="count-pill" id="countPill">0</span>
+          </div>
+          <p class="page-sub" id="pageSub">Фильмы, сериалы и аниме — всё в одном месте.</p>
+        </div>
+        <div class="page-tools">
+          <button type="button" class="btn btn-ghost random-btn" id="randomBtn" title="Случайный тайтл из «Хочу посмотреть»">
+            <svg class="icon"><use href="#i-dice"/></svg><span>Что посмотреть?</span>
+          </button>
+          <div class="select-wrap">
+            <svg class="icon select-icon"><use href="#i-chevron-down"/></svg>
+            <select id="sortSelect" aria-label="Сортировка">
+              <option value="added">Сначала новые</option>
+              <option value="title">По названию</option>
+              <option value="rating">По оценке</option>
+              <option value="year">По году</option>
+            </select>
+          </div>
+          <div class="view-toggle" role="group" aria-label="Вид списка">
+            <button type="button" class="view-btn" data-view="grid" aria-label="Сетка" aria-pressed="true"><svg class="icon"><use href="#i-grid"/></svg></button>
+            <button type="button" class="view-btn" data-view="list" aria-label="Список" aria-pressed="false"><svg class="icon"><use href="#i-list"/></svg></button>
+          </div>
+        </div>
+      </section>
+
+      <div class="filter-row">
+        <div class="type-chips" role="group" aria-label="Тип тайтла">
+          <button type="button" class="type-chip" data-type-filter="all"><svg class="icon"><use href="#i-collection"/></svg>Всё</button>
+          <button type="button" class="type-chip" data-type-filter="anime"><svg class="icon"><use href="#i-sparkles"/></svg>Аниме</button>
+          <button type="button" class="type-chip" data-type-filter="movie"><svg class="icon"><use href="#i-film"/></svg>Фильмы</button>
+          <button type="button" class="type-chip" data-type-filter="series"><svg class="icon"><use href="#i-tv"/></svg>Сериалы</button>
+        </div>
+        <div class="filter-tools">
+          <div class="select-wrap select-wrap--genre">
+            <svg class="icon select-icon"><use href="#i-chevron-down"/></svg>
+            <select id="genreFilter" aria-label="Фильтр по жанру">
+              <option value="all">Все жанры</option>
+            </select>
+          </div>
+          <button type="button" class="type-chip type-chip--fav" id="favoriteFilter" aria-pressed="false">
+            <svg class="icon"><use href="#i-heart"/></svg>Избранное
+          </button>
+          <button type="button" class="reset-filters" id="resetFilters" hidden><svg class="icon"><use href="#i-close"/></svg>Сбросить фильтры</button>
+        </div>
+      </div>
+
+      <section class="collection" aria-live="polite">
+        <div class="grid" id="grid" role="list"></div>
+
+        <div class="empty" id="empty" hidden>
+          <svg class="empty-art" viewBox="0 0 220 170" aria-hidden="true">
+            <defs>
+              <linearGradient id="emptyGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#8b5cf6"/>
+                <stop offset="1" stop-color="#22d3ee"/>
+              </linearGradient>
+            </defs>
+            <rect x="38" y="30" width="88" height="116" rx="14" fill="url(#emptyGrad)" opacity=".2" transform="rotate(-9 82 88)"/>
+            <rect x="66" y="22" width="88" height="116" rx="14" fill="url(#emptyGrad)" opacity=".35" transform="rotate(-3 110 80)"/>
+            <rect x="92" y="28" width="88" height="116" rx="14" fill="url(#emptyGrad)" opacity=".5" stroke="rgba(167,139,250,.55)"/>
+            <circle cx="136" cy="74" r="19" fill="rgba(7,9,15,.4)" stroke="rgba(255,255,255,.35)"/>
+            <path d="M131.5 66.5v15l12.5-7.5-12.5-7.5Z" fill="#fff" opacity=".9"/>
+            <path d="M186 32c.8 4.2 2.8 6.2 7 7-4.2.8-6.2 2.8-7 7-.8-4.2-2.8-6.2-7-7 4.2-.8 6.2-2.8 7-7Z" fill="#fbbf24"/>
+            <path d="M35 120c.5 2.8 1.9 4.2 4.7 4.7-2.8.5-4.2 1.9-4.7 4.7-.5-2.8-1.9-4.2-4.7-4.7 2.8-.5 4.2-1.9 4.7-4.7Z" fill="#22d3ee" opacity=".9"/>
+          </svg>
+          <h2 id="emptyTitle">Полка пока пуста</h2>
+          <p id="emptyText">Добавьте первый фильм, сериал или аниме — и он поселится здесь.</p>
+          <button type="button" class="btn btn-primary" id="emptyAction"><svg class="icon"><use href="#i-plus"/></svg><span id="emptyActionLabel">Добавить тайтл</span></button>
+          <p class="empty-hint" id="emptyHint">Всё сохраняется в браузере и никуда не отправляется.</p>
+          <button type="button" class="link-btn" id="emptyTextImport"><svg class="icon"><use href="#i-text"/></svg>Импортировать список текстом</button>
+        </div>
+      </section>
+
+      <footer class="footer">Кинополка · для уютных киновечеров</footer>
+    </main>
+  </div>
+
+  <nav class="bottom-nav" aria-label="Разделы коллекции">
+    <button type="button" class="bottom-nav-item" data-status-filter="all">
+      <svg class="icon"><use href="#i-collection"/></svg><span>Все</span><b class="nav-count" data-count="all">0</b>
+    </button>
+    <button type="button" class="bottom-nav-item" data-status-filter="want">
+      <svg class="icon"><use href="#i-bookmark"/></svg><span>Хочу</span><b class="nav-count" data-count="want">0</b>
+    </button>
+    <button type="button" class="bottom-nav-item" data-status-filter="watching">
+      <svg class="icon"><use href="#i-play-circle"/></svg><span>Смотрю</span><b class="nav-count" data-count="watching">0</b>
+    </button>
+    <button type="button" class="bottom-nav-item" data-status-filter="watched">
+      <svg class="icon"><use href="#i-check-circle"/></svg><span>Смотрено</span><b class="nav-count" data-count="watched">0</b>
+    </button>
+    <button type="button" class="bottom-nav-item" data-status-filter="dropped">
+      <svg class="icon"><use href="#i-x-circle"/></svg><span>Брошено</span><b class="nav-count" data-count="dropped">0</b>
+    </button>
+  </nav>
+
+  <dialog class="modal" id="itemDialog" aria-labelledby="modalTitle">
+    <form id="itemForm" novalidate>
+      <header class="modal-head">
+        <div>
+          <p class="eyebrow" id="modalEyebrow">Новый тайтл</p>
+          <h2 id="modalTitle">Добавить на полку</h2>
+        </div>
+        <button type="button" class="icon-btn" id="closeModalBtn" aria-label="Закрыть"><svg class="icon"><use href="#i-close"/></svg></button>
+      </header>
+
+      <div class="modal-body" id="modalBody">
+        <div class="field" id="titleField">
+          <label for="fTitle">Название</label>
+          <input class="text-input" id="fTitle" type="text" maxlength="160" placeholder="Например, Атака титанов" autocomplete="off">
+          <p class="field-error" id="titleError" hidden>Введите название — без него никак.</p>
+        </div>
+
+        <div class="autofill-row">
+          <button type="button" class="autofill-btn" id="autofillBtn"><svg class="icon"><use href="#i-sparkles"/></svg><span>Найти данные</span></button>
+          <span class="autofill-hint" id="autofillHint">AniList · TVMaze · iTunes</span>
+        </div>
+        <div class="autofill-result" id="autofillResult" hidden></div>
+
+        <div class="field">
+          <label>Тип</label>
+          <div class="segmented" id="typeSeg" role="group" aria-label="Тип">
+            <button type="button" class="seg-btn" data-value="movie"><svg class="icon"><use href="#i-film"/></svg>Фильм</button>
+            <button type="button" class="seg-btn" data-value="anime"><svg class="icon"><use href="#i-sparkles"/></svg>Аниме</button>
+            <button type="button" class="seg-btn" data-value="series"><svg class="icon"><use href="#i-tv"/></svg>Сериал</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Статус</label>
+          <div class="segmented segmented--status" id="statusSeg" role="group" aria-label="Статус">
+            <button type="button" class="seg-btn" data-value="want"><span class="status-dot" style="--dot:#fbbf24"></span>Хочу</button>
+            <button type="button" class="seg-btn" data-value="watching"><span class="status-dot" style="--dot:#22d3ee"></span>Смотрю</button>
+            <button type="button" class="seg-btn" data-value="watched"><span class="status-dot" style="--dot:#34d399"></span>Просмотрено</button>
+            <button type="button" class="seg-btn" data-value="dropped"><span class="status-dot" style="--dot:#fb7185"></span>Брошено</button>
+          </div>
+        </div>
+
+        <label class="fav-toggle">
+          <input type="checkbox" id="fFavorite">
+          <svg class="icon"><use href="#i-heart"/></svg>
+          <span>В избранном</span>
+        </label>
+
+        <div class="form-grid">
+          <div class="field">
+            <label for="fYear">Год</label>
+            <input class="text-input" id="fYear" type="number" min="1888" max="2100" placeholder="2024" inputmode="numeric">
+          </div>
+          <div class="field">
+            <div class="label-row"><label for="fRating">Оценка</label><span class="rating-value" id="ratingValue">Без оценки</span></div>
+            <div class="range-wrap">
+              <svg class="icon range-star"><use href="#i-star"/></svg>
+              <input type="range" id="fRating" min="0" max="10" step="1" value="0">
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="fGenres">Жанры <span class="hint">через запятую</span></label>
+          <input class="text-input" id="fGenres" type="text" maxlength="300" placeholder="Драма, фэнтези, триллер">
+          <div class="genre-chips" id="genreChips"></div>
+        </div>
+
+        <div class="field seasons-field" id="seasonsField">
+          <div class="label-row">
+            <label>Сезоны и серии</label>
+            <span class="hint" id="seasonsSummary"></span>
+          </div>
+          <div class="season-editor" id="seasonEditor"></div>
+          <button type="button" class="add-season-btn" id="addSeasonBtn"><svg class="icon"><use href="#i-plus"/></svg>Добавить сезон</button>
+        </div>
+
+        <div class="field">
+          <label for="fPoster">Постер <span class="hint">ссылка на картинку</span></label>
+          <input class="text-input" id="fPoster" type="url" maxlength="2000" placeholder="https://…/poster.jpg">
+        </div>
+
+        <div class="field">
+          <label for="fNotes">Заметка <span class="hint">необязательно</span></label>
+          <textarea class="text-input" id="fNotes" rows="3" maxlength="1000" placeholder="Где остановились, что запомнилось, с кем смотреть…"></textarea>
+        </div>
+      </div>
+
+      <footer class="modal-actions">
+        <button type="button" class="btn btn-danger" id="deleteItemBtn" hidden><svg class="icon"><use href="#i-trash"/></svg>Удалить</button>
+        <div class="spacer"></div>
+        <button type="button" class="btn btn-ghost" id="cancelBtn">Отмена</button>
+        <button type="submit" class="btn btn-primary" id="saveBtn">Добавить</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog class="modal modal--random" id="randomDialog" aria-labelledby="randomTitle">
+    <header class="modal-head">
+      <div>
+        <p class="eyebrow">Хочу посмотреть</p>
+        <h2 id="randomTitle">Что посмотреть?</h2>
+      </div>
+      <button type="button" class="icon-btn" id="closeRandomBtn" aria-label="Закрыть"><svg class="icon"><use href="#i-close"/></svg></button>
+    </header>
+    <div class="modal-body">
+      <div class="random-controls">
+        <div class="field">
+          <label for="randomType">Тип</label>
+          <div class="select-wrap">
+            <svg class="icon select-icon"><use href="#i-chevron-down"/></svg>
+            <select id="randomType">
+              <option value="all">Любой</option>
+              <option value="anime">Аниме</option>
+              <option value="movie">Фильмы</option>
+              <option value="series">Сериалы</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="randomGenre">Жанр</label>
+          <div class="select-wrap">
+            <svg class="icon select-icon"><use href="#i-chevron-down"/></svg>
+            <select id="randomGenre"><option value="all">Любой</option></select>
+          </div>
+        </div>
+      </div>
+      <div class="random-result" id="randomResult" aria-live="polite"></div>
+    </div>
+    <footer class="modal-actions">
+      <button type="button" class="btn btn-ghost" id="randomRerollBtn"><svg class="icon"><use href="#i-dice"/></svg>Ещё раз</button>
+      <div class="spacer"></div>
+      <button type="button" class="btn btn-primary" id="randomOpenBtn"><svg class="icon"><use href="#i-play"/></svg>Открыть тайтл</button>
+    </footer>
+  </dialog>
+
+  <dialog class="modal modal--stats" id="statsDialog" aria-labelledby="statsTitle">
+    <header class="modal-head">
+      <div>
+        <p class="eyebrow">Итоги</p>
+        <h2 id="statsTitle">Статистика полки</h2>
+      </div>
+      <button type="button" class="icon-btn" id="closeStatsBtn" aria-label="Закрыть"><svg class="icon"><use href="#i-close"/></svg></button>
+    </header>
+    <div class="modal-body" id="statsBody"></div>
+  </dialog>
+
+  <dialog class="modal modal--import" id="textImportDialog" aria-labelledby="textImportTitle">
+    <header class="modal-head">
+      <div>
+        <p class="eyebrow">Быстрый старт</p>
+        <h2 id="textImportTitle">Импорт из текста</h2>
+      </div>
+      <button type="button" class="icon-btn" id="closeTextImportBtn" aria-label="Закрыть"><svg class="icon"><use href="#i-close"/></svg></button>
+    </header>
+    <div class="modal-body">
+      <div class="field">
+        <label for="textImportInput">Список тайтлов</label>
+        <textarea class="text-input import-textarea" id="textImportInput" rows="7" placeholder="Аниме:&#10;Атака титанов (2013) — 9/10&#10;Магическая битва — 2 сезон, 24 серии&#10;&#10;Фильмы:&#10;Интерстеллар (2014) — 10/10"></textarea>
+        <p class="hint">Заголовки «Аниме:», «Сериалы:», «Фильмы:», статусы, годы, оценки, сезоны и число серий распознаются автоматически.</p>
+      </div>
+      <div class="import-options">
+        <label for="textImportType">Тип без заголовка</label>
+        <div class="select-wrap">
+          <svg class="icon select-icon"><use href="#i-chevron-down"/></svg>
+          <select id="textImportType">
+            <option value="auto">Определить автоматически</option>
+            <option value="anime">Аниме</option>
+            <option value="series">Сериалы</option>
+            <option value="movie">Фильмы</option>
+          </select>
+        </div>
+      </div>
+      <div class="import-preview" id="textImportPreview" aria-live="polite"></div>
+    </div>
+    <footer class="modal-actions">
+      <span class="import-count" id="textImportCount"></span>
+      <div class="spacer"></div>
+      <button type="button" class="btn btn-ghost" id="cancelTextImportBtn">Отмена</button>
+      <button type="button" class="btn btn-primary" id="textImportApplyBtn" disabled>Импортировать</button>
+    </footer>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden>
+    <span class="toast-icon" id="toastIcon"><svg class="icon"><use href="#i-check"/></svg></span>
+    <span class="toast-text" id="toastText"></span>
+    <button type="button" class="toast-action" id="toastAction" hidden>Отменить</button>
+    <button type="button" class="toast-close" id="toastClose" aria-label="Закрыть"><svg class="icon"><use href="#i-close"/></svg></button>
+  </div>
+
+  <input type="file" id="importInput" accept=".json,application/json" hidden>
+
+  <noscript><div class="noscript">Для работы Кинополки нужен JavaScript.</div></noscript>
+  <script src="app.js"></script>
+</body>
+</html>
