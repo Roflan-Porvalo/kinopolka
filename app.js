@@ -2428,6 +2428,8 @@
         // Сохранённый gistId недоступен для этого токена/удалён — создаём новый gist.
         setSyncGistId('');
         remote = { items: [] };
+      } else if (/not found/i.test(msg)) {
+        throw new Error('Not Found — проверьте, что у токена есть право gist (scope "gist").');
       } else {
         throw error;
       }
@@ -2438,7 +2440,15 @@
     const merged = mergeSyncPayload(remote.items, state.items);
     state.items = merged.map(normalizeItem).filter(Boolean);
     persist();
-    await pushSyncPayload();
+    try {
+      await pushSyncPayload();
+    } catch (error) {
+      const msg = error && error.message ? error.message : '';
+      if (/not found/i.test(msg)) {
+        throw new Error('Not Found — проверьте, что у токена есть право gist (scope "gist").');
+      }
+      throw error;
+    }
     render();
     showToast('Синхронизировано с GitHub');
   }
