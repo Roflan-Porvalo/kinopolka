@@ -16,7 +16,7 @@ GitHub Pages: https://roflan-porvalo.github.io/kinopolka/
 
 ## Windows
 
-Скачать: https://roflan-porvalo.github.io/kinopolka/desktop/Kinopolka-1.0.0-win64.zip
+Скачать: https://github.com/Roflan-Porvalo/kinopolka/releases/download/desktop-v1.0.0/Kinopolka-1.0.0-win64.zip
 
 Приложение автономно: интерфейс встроен в exe и открывается в собственном окне, без браузера
 и без интернета. Распакуйте архив целиком и запустите `Kinopolka.exe`; рядом должен лежать
@@ -28,7 +28,7 @@ GitHub Pages: https://roflan-porvalo.github.io/kinopolka/
 
 ## Android
 
-Скачать APK: https://roflan-porvalo.github.io/kinopolka/android/kinopolka-1.1.1.apk
+Скачать APK: https://github.com/Roflan-Porvalo/kinopolka/releases/download/v1.1.1/kinopolka-1.1.1.apk
 Страница релиза: https://github.com/Roflan-Porvalo/kinopolka/releases/latest
 
 Приложение полностью автономно: интерфейс упакован внутрь APK и открывается в отдельном
