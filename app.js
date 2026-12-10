@@ -1402,9 +1402,15 @@
     } catch (error) {
       if (options && options.method === 'POST') throw error;
       if (!(error instanceof TypeError)) throw error;
-      // Прямой запрос не удался (CORS) — пробуем через публичный прокси.
-      const proxiedUrl = 'https://api.allorigins.win/raw?url=' + encodeURIComponent(url);
-      return await fetchJsonOnce(proxiedUrl, options);
+      // Прямой запрос не удался (CORS). В настольном/мобильном приложении
+      // есть локальный прокси на том же origin; на веб-версии — fallback на allorigins.
+      const localProxy = '/__proxy?url=' + encodeURIComponent(url);
+      try {
+        return await fetchJsonOnce(localProxy, options);
+      } catch (localError) {
+        const publicProxy = 'https://api.allorigins.win/raw?url=' + encodeURIComponent(url);
+        return await fetchJsonOnce(publicProxy, options);
+      }
     }
   }
 
