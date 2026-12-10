@@ -154,6 +154,7 @@
     closeSyncSetupBtn: $('#closeSyncSetupBtn'),
     saveSyncTokenBtn: $('#saveSyncTokenBtn'),
     cancelSyncSetupBtn: $('#cancelSyncSetupBtn'),
+    resetSyncTokenBtn: $('#resetSyncTokenBtn'),
     syncTokenInput: $('#syncTokenInput'),
     toast: $('#toast'),
     toastIcon: $('#toastIcon'),
@@ -2428,10 +2429,27 @@
 
   function openSyncSetup() {
     if (!getSyncToken()) {
+      el.syncTokenInput.value = '';
       el.syncSetupDialog.showModal();
       return;
     }
-    runSync().catch((error) => showToast('Не удалось синхронизировать: ' + error.message, 'error'));
+    runSync().catch((error) => {
+      const message = error && error.message ? error.message : String(error);
+      const isAuthError = /bad credentials|unauthorized|401|403/i.test(message);
+      if (isAuthError) {
+        el.syncTokenInput.value = getSyncToken();
+        el.syncSetupDialog.showModal();
+        showToast('Токен отклонён. Введите новый токен.', 'error');
+        return;
+      }
+      showToast('Не удалось синхронизировать: ' + message, 'error', {
+        actionLabel: 'Сменить токен',
+        onAction: () => {
+          el.syncTokenInput.value = getSyncToken();
+          el.syncSetupDialog.showModal();
+        }
+      });
+    });
   }
 
   async function runSync() {
@@ -2446,6 +2464,13 @@
   function bindSyncSetupEvents() {
     el.closeSyncSetupBtn.addEventListener('click', () => el.syncSetupDialog.close());
     el.cancelSyncSetupBtn.addEventListener('click', () => el.syncSetupDialog.close());
+    el.resetSyncTokenBtn.addEventListener('click', () => {
+      setSyncToken('');
+      setSyncGistId('');
+      el.syncTokenInput.value = '';
+      el.syncSetupDialog.close();
+      showToast('Токен синхронизации сброшен');
+    });
     el.syncSetupDialog.addEventListener('click', (event) => {
       if (event.target === el.syncSetupDialog) el.syncSetupDialog.close();
     });
@@ -2458,7 +2483,23 @@
       }
       setSyncToken(value);
       el.syncSetupDialog.close();
-      runSync().catch((error) => showToast('Не удалось синхронизировать: ' + error.message, 'error'));
+      runSync().catch((error) => {
+        const message = error && error.message ? error.message : String(error);
+        const isAuthError = /bad credentials|unauthorized|401|403/i.test(message);
+        if (isAuthError) {
+          el.syncTokenInput.value = getSyncToken();
+          el.syncSetupDialog.showModal();
+          showToast('Токен отклонён. Введите новый токен.', 'error');
+          return;
+        }
+        showToast('Не удалось синхронизировать: ' + message, 'error', {
+          actionLabel: 'Сменить токен',
+          onAction: () => {
+            el.syncTokenInput.value = getSyncToken();
+            el.syncSetupDialog.showModal();
+          }
+        });
+      });
     });
   }
 
