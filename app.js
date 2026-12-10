@@ -1495,6 +1495,36 @@
     return null;
   }
 
+  // Автоподгрузка постеров для тайтлов без постера: ищем тайтл по названию
+  // в AniList/TVMaze/iTunes и заполняем пустое поле poster.
+
+  let postersFilling = false;
+
+  async function autoFillPosters() {
+    if (postersFilling) return;
+    postersFilling = true;
+    try {
+      const pending = state.items.filter((item) => !item.poster);
+      if (pending.length) {
+        for (const item of pending) {
+          try {
+            const result = await findMetadata(item.title, item.type);
+            if (result && result.poster) {
+              item.poster = result.poster;
+              item.updatedAt = Date.now();
+            }
+          } catch (error) {
+            /* постер не найден — оставляем пустым */
+          }
+        }
+        persist();
+        render();
+      }
+    } finally {
+      postersFilling = false;
+    }
+  }
+
   function setAutofillLoading(loading) {
     state.autofillLoading = loading;
     el.autofillBtn.disabled = loading;
@@ -2215,6 +2245,7 @@
     state.highlightId = added[0].id;
     persist();
     render();
+    autoFillPosters();
     el.textImportDialog.close();
     el.textImportInput.value = '';
     state.textImportPrepared = [];
@@ -2498,6 +2529,7 @@
       state.highlightId = added[0].id;
       persist();
       render();
+      autoFillPosters();
 
       showToast(`Из файла добавлено ${added.length} ${titlesWord(added.length)}`, 'success', {
         actionLabel: 'Отменить',
@@ -2555,6 +2587,7 @@
     bindSyncSetupEvents();
     bindBackupEvents();
     render();
+    autoFillPosters();
     registerServiceWorker();
   }
 
