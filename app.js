@@ -1380,7 +1380,7 @@
 
   // ===== Автозаполнение по названию =====
 
-  async function fetchJson(url, options = {}) {
+  async function fetchJsonOnce(url, options) {
     const controller = new AbortController();
     const timer = window.setTimeout(() => controller.abort(), 12000);
     try {
@@ -1396,13 +1396,22 @@
     }
   }
 
+  async function fetchJson(url, options = {}) {
+    try {
+      return await fetchJsonOnce(url, options);
+    } catch (error) {
+      if (options && options.method === 'POST') throw error;
+      if (!(error instanceof TypeError)) throw error;
+      // Прямой запрос не удался (CORS) — пробуем через публичный прокси.
+      const proxiedUrl = 'https://api.allorigins.win/raw?url=' + encodeURIComponent(url);
+      return await fetchJsonOnce(proxiedUrl, options);
+    }
+  }
+
   async function searchAniList(title) {
     const query = 'query ($search: String) { Page(page: 1, perPage: 5) { media(search: $search, type: ANIME, isAdult: false, sort: SEARCH_MATCH) { id title { romaji english native } startDate { year } genres episodes coverImage { large } } } }';
-    const data = await fetchJson('https://graphql.anilist.co', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ query, variables: { search: title } })
-    });
+    const url = 'https://graphql.anilist.co?query=' + encodeURIComponent(query) + '&variables=' + encodeURIComponent(JSON.stringify({ search: title }));
+    const data = await fetchJson(url);
     const media = data && data.data && data.data.Page && data.data.Page.media && data.data.Page.media[0];
     if (!media) return null;
     const foundTitle = (media.title && (media.title.english || media.title.romaji || media.title.native)) || title;
