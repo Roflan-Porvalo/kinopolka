@@ -2298,12 +2298,16 @@
   const SYNC_TOKEN_KEY = 'kinopolka.sync.token';
   const SYNC_GIST_ID_KEY = 'kinopolka.sync.gistId';
 
+  function cleanToken(token) {
+    return String(token || '').trim().replace(/[^\x20-\x7E]/g, '');
+  }
+
   function getSyncToken() {
-    try { return localStorage.getItem(SYNC_TOKEN_KEY) || ''; } catch (e) { return ''; }
+    try { return cleanToken(localStorage.getItem(SYNC_TOKEN_KEY) || ''); } catch (e) { return ''; }
   }
 
   function setSyncToken(token) {
-    try { localStorage.setItem(SYNC_TOKEN_KEY, token); } catch (e) {}
+    try { localStorage.setItem(SYNC_TOKEN_KEY, cleanToken(token)); } catch (e) {}
   }
 
   function getSyncGistId() {
