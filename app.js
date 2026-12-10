@@ -2242,6 +2242,15 @@
 
   // ===== Резервные копии =====
 
+  function backupSavedToast(message) {
+    const meta = loadBackupMeta();
+    meta.lastBackupAt = Date.now();
+    meta.snoozedUntil = 0;
+    saveBackupMeta(meta);
+    renderBackupBanner();
+    showToast(message || 'Резервная копия скачана');
+  }
+
   function exportData() {
     const payload = {
       app: 'kinopolka',
@@ -2249,22 +2258,32 @@
       exportedAt: new Date().toISOString(),
       items: state.items
     };
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const json = JSON.stringify(payload, null, 2);
+    const filename = `kinopolka-${new Date().toISOString().slice(0, 10)}.json`;
+    const nativeBridge = window.KinopolkaAndroid;
+
+    if (nativeBridge && typeof nativeBridge.saveBackup === 'function') {
+      try {
+        if (nativeBridge.saveBackup(filename, json)) {
+          backupSavedToast('Резервная копия готова');
+          return;
+        }
+      } catch (error) {
+        /* если мост недоступен, скачиваем как обычно */
+      }
+    }
+
+    const blob = new Blob([json], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `kinopolka-${new Date().toISOString().slice(0, 10)}.json`;
+    link.download = filename;
     document.body.appendChild(link);
     link.click();
     link.remove();
     window.setTimeout(() => URL.revokeObjectURL(url), 1500);
 
-    const meta = loadBackupMeta();
-    meta.lastBackupAt = Date.now();
-    meta.snoozedUntil = 0;
-    saveBackupMeta(meta);
-    renderBackupBanner();
-    showToast('Резервная копия скачана');
+    backupSavedToast('Резервная копия скачана');
   }
 
   async function importFile(file) {

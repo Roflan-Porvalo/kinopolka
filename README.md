@@ -16,14 +16,18 @@ GitHub Pages: https://roflan-porvalo.github.io/kinopolka/
 
 ## Android
 
-Скачать APK: https://roflan-porvalo.github.io/kinopolka/android/kinopolka-1.0.0.apk
+Скачать APK: https://roflan-porvalo.github.io/kinopolka/android/kinopolka-1.1.0.apk
 
-Страница релиза: https://github.com/Roflan-Porvalo/kinopolka/releases/tag/v1.0.0
+Страница релиза: https://github.com/Roflan-Porvalo/kinopolka/releases/latest
 
-Или установить как PWA из Chrome: открыть ссылку выше → меню Chrome → «Установить приложение».
-APK — это Trusted Web Activity: отдельное приложение с иконкой, без адресной строки, данные
-остаются в телефоне. Пакет `io.github.roflan_porvalo.twa`; связь приложения с сайтом
-подтверждает `https://roflan-porvalo.github.io/.well-known/assetlinks.json`.
+Приложение полностью автономно: интерфейс упакован внутрь APK и открывается в отдельном
+приложении (WebView), без адресной строки и без подключения к интернету. Данные хранятся
+на телефоне. Интернет нужен только для необязательных функций: автозаполнение по названию
+и постеры по внешним ссылкам.
+
+Пакет `ru.kinopolka.app`. Если раньше была установлена TWA-версия 1.0.0 (пакет
+`io.github.roflan_porvalo.twa`), она может остаться отдельной иконкой; коллекцию из неё можно
+перенести через «⋯ → Скачать резервную копию» и затем импортировать JSON в новой версии.
 
 Ключ подписи для будущих версий лежит локально в `android/signing/` и в репозиторий не попадает.
 
@@ -54,6 +58,7 @@ APK — это Trusted Web Activity: отдельное приложение с 
 - `app.js` — вся логика коллекции;
 - `icon.svg`, `manifest.webmanifest`, `sw.js` — PWA и офлайн-режим;
 - `server.js`, `start.bat` — локальный запуск;
+- `fonts/` — локальный шрифт Manrope (офлайн, без Google Fonts);
 - `robots.txt`, `.nojekyll` — служебные файлы для GitHub Pages;
-- `.well-known/assetlinks.json` — подтверждение связи APK с сайтом (TWA);
-- `android/kinopolka-1.0.0.apk` — готовое Android-приложение.
+- `.well-known/assetlinks.json` — подтверждение связи старой TWA-версии с сайтом;
+- `android/kinopolka-1.1.0.apk` — автономное Android-приложение (работает офлайн).

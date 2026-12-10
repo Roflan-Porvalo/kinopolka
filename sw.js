@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kinopolka-v6';
+const CACHE_NAME = 'kinopolka-v7';
 const APP_SHELL = [
   './',
   './index.html',
@@ -8,7 +8,9 @@ const APP_SHELL = [
   './icon-192.png',
   './icon-512.png',
   './apple-touch-icon.png',
-  './manifest.webmanifest'
+  './manifest.webmanifest',
+  './fonts/manrope-cyrillic.woff2',
+  './fonts/manrope-latin.woff2'
 ];
 
 self.addEventListener('install', (event) => {
