@@ -28,7 +28,7 @@ GitHub Pages: https://roflan-porvalo.github.io/kinopolka/
 
 ## Android
 
-Скачать APK: https://roflan-porvalo.github.io/kinopolka/android/kinopolka-1.1.0.apk
+Скачать APK: https://roflan-porvalo.github.io/kinopolka/android/kinopolka-1.1.1.apk
 Страница релиза: https://github.com/Roflan-Porvalo/kinopolka/releases/latest
 
 Приложение полностью автономно: интерфейс упакован внутрь APK и открывается в отдельном
