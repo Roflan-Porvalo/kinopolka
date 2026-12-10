@@ -2348,7 +2348,9 @@
         const data = await response.json();
         if (data && data.message) message = data.message;
       } catch (e) {}
-      throw new Error(message);
+      const err = new Error(message);
+      err.status = response.status;
+      throw err;
     }
     return response.json();
   }
@@ -2429,7 +2431,8 @@
         setSyncGistId('');
         remote = { items: [] };
       } else if (/not found/i.test(msg)) {
-        throw new Error('Not Found — проверьте, что у токена есть право gist (scope "gist").');
+        const status = error && error.status ? ' (HTTP ' + error.status + ')' : '';
+        throw new Error('Not Found' + status + ' — проверьте, что у токена есть право gist (scope "gist").');
       } else {
         throw error;
       }
@@ -2445,7 +2448,8 @@
     } catch (error) {
       const msg = error && error.message ? error.message : '';
       if (/not found/i.test(msg)) {
-        throw new Error('Not Found — проверьте, что у токена есть право gist (scope "gist").');
+        const status = error && error.status ? ' (HTTP ' + error.status + ')' : '';
+        throw new Error('Not Found' + status + ' — проверьте, что у токена есть право gist (scope "gist").');
       }
       throw error;
     }
