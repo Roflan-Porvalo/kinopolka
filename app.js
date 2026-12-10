@@ -2415,7 +2415,19 @@
   }
 
   async function syncWithRemote() {
-    const remote = await fetchRemoteSync();
+    let remote = null;
+    try {
+      remote = await fetchRemoteSync();
+    } catch (error) {
+      const msg = error && error.message ? error.message : '';
+      if (/not found/i.test(msg) && getSyncGistId()) {
+        // Сохранённый gistId недоступен для этого токена/удалён — создаём новый gist.
+        setSyncGistId('');
+        remote = { items: [] };
+      } else {
+        throw error;
+      }
+    }
     if (!remote || !Array.isArray(remote.items)) {
       throw new Error('В гисте нет данных синхронизации');
     }
