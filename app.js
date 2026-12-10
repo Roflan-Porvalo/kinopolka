@@ -2334,13 +2334,48 @@
     return JSON.parse(base64ToUtf8(file.content));
   }
 
+  function mergeSyncPayload(remoteItems, localItems) {
+    const result = [];
+    const seen = new Set();
+    for (const item of localItems) {
+      seen.add(item.id);
+      const remote = remoteItems.find((entry) => entry.id === item.id);
+      if (remote && remote.updatedAt > item.updatedAt) {
+        result.push(remote);
+      } else {
+        result.push(item);
+      }
+    }
+    for (const item of remoteItems) {
+      if (seen.has(item.id)) continue;
+      seen.add(item.id);
+      result.push(item);
+    }
+    return result;
+  }
+
+  async function pushSyncPayload() {
+    const payload = buildSyncPayload();
+    const gistId = await ensureSyncGist();
+    const gist = await githubApiFetch('https://api.github.com/gists/' + gistId);
+    const files = gist.files || {};
+    files['sync.json'] = { filename: 'sync.json', content: utf8ToBase64(JSON.stringify(payload)) };
+    await githubApiFetch('https://api.github.com/gists/' + gistId, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(gist)
+    });
+  }
+
   async function syncWithRemote() {
     const remote = await fetchRemoteSync();
     if (!remote || !Array.isArray(remote.items)) {
       throw new Error('В гисте нет данных синхронизации');
     }
-    state.items = remote.items.map(normalizeItem).filter(Boolean);
+    const merged = mergeSyncPayload(remote.items, state.items);
+    state.items = merged.map(normalizeItem).filter(Boolean);
     persist();
+    await pushSyncPayload();
     render();
     showToast('Синхронизировано с GitHub');
   }
