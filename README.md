@@ -16,9 +16,12 @@ GitHub Pages: https://roflan-porvalo.github.io/kinopolka/
 
 ## Android
 
-Приложение можно установить на телефон из Chrome: открыть ссылку выше → меню Chrome →
-«Установить приложение» / «Добавить на главный экран». Также для Android собирается APK
-(см. папку с релизом или `android/`).
+Скачать APK: https://roflan-porvalo.github.io/kinopolka/android/kinopolka-1.0.0.apk
+
+Или установить как PWA из Chrome: открыть ссылку выше → меню Chrome → «Установить приложение».
+APK — это Trusted Web Activity: отдельное приложение с иконкой, без адресной строки, данные
+остаются в телефоне. Пакет `io.github.roflan_porvalo.twa`; файл `.well-known/assetlinks.json`
+подтверждает связь приложения с сайтом.
 
 ## Возможности
 
@@ -47,4 +50,6 @@ GitHub Pages: https://roflan-porvalo.github.io/kinopolka/
 - `app.js` — вся логика коллекции;
 - `icon.svg`, `manifest.webmanifest`, `sw.js` — PWA и офлайн-режим;
 - `server.js`, `start.bat` — локальный запуск;
-- `robots.txt`, `.nojekyll` — служебные файлы для GitHub Pages.
+- `robots.txt`, `.nojekyll` — служебные файлы для GitHub Pages;
+- `.well-known/assetlinks.json` — подтверждение связи APK с сайтом (TWA);
+- `android/kinopolka-1.0.0.apk` — готовое Android-приложение.

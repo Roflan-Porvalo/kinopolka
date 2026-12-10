@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "io.github.roflan_porvalo.twa",
+        "sha256_cert_fingerprints": ["81:DF:15:5D:9B:B1:33:B4:1E:41:D2:BE:27:95:49:D4:AE:E5:0B:D9:00:B6:F6:79:3D:3D:16:DD:F5:47:94:9A"]
+      }
+    }]
