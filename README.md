@@ -18,10 +18,14 @@ GitHub Pages: https://roflan-porvalo.github.io/kinopolka/
 
 Скачать APK: https://roflan-porvalo.github.io/kinopolka/android/kinopolka-1.0.0.apk
 
+Страница релиза: https://github.com/Roflan-Porvalo/kinopolka/releases/tag/v1.0.0
+
 Или установить как PWA из Chrome: открыть ссылку выше → меню Chrome → «Установить приложение».
 APK — это Trusted Web Activity: отдельное приложение с иконкой, без адресной строки, данные
-остаются в телефоне. Пакет `io.github.roflan_porvalo.twa`; файл `.well-known/assetlinks.json`
-подтверждает связь приложения с сайтом.
+остаются в телефоне. Пакет `io.github.roflan_porvalo.twa`; связь приложения с сайтом
+подтверждает `https://roflan-porvalo.github.io/.well-known/assetlinks.json`.
+
+Ключ подписи для будущих версий лежит локально в `android/signing/` и в репозиторий не попадает.
 
 ## Возможности
 
