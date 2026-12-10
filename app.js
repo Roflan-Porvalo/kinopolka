@@ -150,6 +150,11 @@
     textImportCount: $('#textImportCount'),
     textImportApplyBtn: $('#textImportApplyBtn'),
     cancelTextImportBtn: $('#cancelTextImportBtn'),
+    syncSetupDialog: $('#syncSetupDialog'),
+    closeSyncSetupBtn: $('#closeSyncSetupBtn'),
+    saveSyncTokenBtn: $('#saveSyncTokenBtn'),
+    cancelSyncSetupBtn: $('#cancelSyncSetupBtn'),
+    syncTokenInput: $('#syncTokenInput'),
     toast: $('#toast'),
     toastIcon: $('#toastIcon'),
     toastText: $('#toastText'),
@@ -1035,6 +1040,7 @@
       else if (name === 'text-import') openTextImport();
       else if (name === 'stats') openStats();
       else if (name === 'random') openRandom();
+      else if (name === 'sync') openSyncSetup();
     });
 
     document.addEventListener('click', (event) => {
@@ -2240,6 +2246,141 @@
     el.textImportApplyBtn.addEventListener('click', applyTextImport);
   }
 
+  // ===== Синхрозация с GitHub (Gist) =====
+
+  const SYNC_TOKEN_KEY = 'kinopolka.sync.token';
+  const SYNC_GIST_ID_KEY = 'kinopolka.sync.gistId';
+
+  function getSyncToken() {
+    try { return localStorage.getItem(SYNC_TOKEN_KEY) || ''; } catch (e) { return ''; }
+  }
+
+  function setSyncToken(token) {
+    try { localStorage.setItem(SYNC_TOKEN_KEY, token); } catch (e) {}
+  }
+
+  function getSyncGistId() {
+    try { return localStorage.getItem(SYNC_GIST_ID_KEY) || ''; } catch (e) { return ''; }
+  }
+
+  function setSyncGistId(id) {
+    try { localStorage.setItem(SYNC_GIST_ID_KEY, id); } catch (e) {}
+  }
+
+  function utf8ToBase64(text) {
+    const bytes = new TextEncoder().encode(text);
+    let binary = '';
+    for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+    return btoa(binary);
+  }
+
+  function base64ToUtf8(base64) {
+    const binary = atob(String(base64).replace(/\s/g, ''));
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  }
+
+  async function githubApiFetch(url, options) {
+    const token = getSyncToken();
+    if (!token) throw new Error('Не настроен токен GitHub');
+    const response = await fetch(url, {
+      ...options,
+      headers: Object.assign({
+        'Accept': 'application/vnd.github+json',
+        'Authorization': 'Bearer ' + token
+      }, (options && options.headers) || {})
+    });
+    if (!response.ok) {
+      let message = 'HTTP ' + response.status;
+      try {
+        const data = await response.json();
+        if (data && data.message) message = data.message;
+      } catch (e) {}
+      throw new Error(message);
+    }
+    return response.json();
+  }
+
+  function buildSyncPayload() {
+    return { version: 3, items: state.items, savedAt: Date.now() };
+  }
+
+  async function ensureSyncGist() {
+    let gistId = getSyncGistId();
+    if (!gistId) {
+      const payload = buildSyncPayload();
+      const body = {
+        description: 'Кинополка sync',
+        public: false,
+        files: { 'sync.json': { filename: 'sync.json', content: utf8ToBase64(JSON.stringify(payload)) } }
+      };
+      const gist = await githubApiFetch('https://api.github.com/gists', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      gistId = gist.id;
+      setSyncGistId(gistId);
+    }
+    return gistId;
+  }
+
+  async function fetchRemoteSync() {
+    const gistId = await ensureSyncGist();
+    const gist = await githubApiFetch('https://api.github.com/gists/' + gistId);
+    const file = gist.files && gist.files['sync.json'];
+    if (!file || !file.content) return null;
+    return JSON.parse(base64ToUtf8(file.content));
+  }
+
+  async function syncWithRemote() {
+    const remote = await fetchRemoteSync();
+    if (!remote || !Array.isArray(remote.items)) {
+      throw new Error('В гисте нет данных синхронизации');
+    }
+    state.items = remote.items.map(normalizeItem).filter(Boolean);
+    persist();
+    render();
+    showToast('Синхронизировано с GitHub');
+  }
+
+  function openSyncSetup() {
+    if (!getSyncToken()) {
+      el.syncSetupDialog.showModal();
+      return;
+    }
+    runSync().catch((error) => showToast('Не удалось синхронизировать: ' + error.message, 'error'));
+  }
+
+  async function runSync() {
+    if (!getSyncToken()) {
+      el.syncTokenInput.value = '';
+      el.syncSetupDialog.showModal();
+      return;
+    }
+    await syncWithRemote();
+  }
+
+  function bindSyncSetupEvents() {
+    el.closeSyncSetupBtn.addEventListener('click', () => el.syncSetupDialog.close());
+    el.cancelSyncSetupBtn.addEventListener('click', () => el.syncSetupDialog.close());
+    el.syncSetupDialog.addEventListener('click', (event) => {
+      if (event.target === el.syncSetupDialog) el.syncSetupDialog.close();
+    });
+    el.syncSetupDialog.addEventListener('close', syncModalOpenClass);
+    el.saveSyncTokenBtn.addEventListener('click', () => {
+      const value = el.syncTokenInput.value.trim();
+      if (!value) {
+        showToast('Введите токен GitHub', 'error');
+        return;
+      }
+      setSyncToken(value);
+      el.syncSetupDialog.close();
+      runSync().catch((error) => showToast('Не удалось синхронизировать: ' + error.message, 'error'));
+    });
+  }
+
   // ===== Резервные копии =====
 
   function backupSavedToast(message) {
@@ -2376,6 +2517,7 @@
     bindRandomEvents();
     bindStatsEvents();
     bindTextImportEvents();
+    bindSyncSetupEvents();
     bindBackupEvents();
     render();
     registerServiceWorker();

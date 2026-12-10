@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kinopolka-v9';
+const CACHE_NAME = 'kinopolka-v10';
 const APP_SHELL = [
   './',
   './index.html',

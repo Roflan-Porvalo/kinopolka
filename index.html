@@ -56,6 +56,7 @@
     <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V11M10 20V4M16 20v-6M2.5 20h19"/></symbol>
     <symbol id="i-text" viewBox="0 0 24 24"><path d="M5 4.5h11l3 3v12H5v-15Z"/><path d="M8.5 9h7M8.5 12.5h5M8.5 16h3"/></symbol>
     <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 20 6v5.2c0 4.9-3.4 8.4-8 9.8-4.6-1.4-8-4.9-8-9.8V6l8-3Z"/><path d="m8.6 11.7 2.3 2.3 4.5-4.7"/></symbol>
+    <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z"/></symbol>
   </svg>
 
   <div class="app">
@@ -121,6 +122,9 @@
               <button type="button" class="menu-item" data-menu-action="import" role="menuitem">
                 <svg class="icon"><use href="#i-upload"/></svg><span>Загрузить из файла</span>
               </button>
+              <button type="button" class="menu-item" data-menu-action="sync" role="menuitem">
+                <svg class="icon"><use href="#i-cloud"/></svg><span>Синхронизировать</span>
+              </button>
               <div class="menu-sep"></div>
               <button type="button" class="menu-item" data-menu-action="text-import" role="menuitem">
                 <svg class="icon"><use href="#i-text"/></svg><span>Импорт из текста</span>
@@ -133,7 +137,7 @@
                 <svg class="icon"><use href="#i-dice"/></svg><span>Что посмотреть?</span>
               </button>
               <div class="menu-sep"></div>
-              <p class="menu-note">Ваши данные не уходят в интернет</p>
+              <p class="menu-note">Данные хранятся локально; синхронизация отправляет копию в ваш приватный Gist.</p>
             </div>
           </div>
           <button type="button" class="btn btn-primary" id="addBtn" title="Добавить тайтл" aria-label="Добавить тайтл">
@@ -439,6 +443,28 @@
       <div class="spacer"></div>
       <button type="button" class="btn btn-ghost" id="cancelTextImportBtn">Отмена</button>
       <button type="button" class="btn btn-primary" id="textImportApplyBtn" disabled>Импортировать</button>
+    </footer>
+  </dialog>
+
+  <dialog class="modal modal--sync" id="syncSetupDialog" aria-labelledby="syncSetupTitle">
+    <header class="modal-head">
+      <div>
+        <p class="eyebrow">Синхронизация</p>
+        <h2 id="syncSetupTitle">Синхронизация с GitHub</h2>
+      </div>
+      <button type="button" class="icon-btn" id="closeSyncSetupBtn" aria-label="Закрыть"><svg class="icon"><use href="#i-close"/></svg></button>
+    </header>
+    <div class="modal-body">
+      <div class="field">
+        <label for="syncTokenInput">GitHub Personal Access Token</label>
+        <input class="text-input" id="syncTokenInput" type="password" autocomplete="off">
+        <p class="hint">Создайте токен на https://github.com/settings/tokens — с правом <code>gist</code>. После этого синхронизация сохранит коллекцию в приватный Gist.</p>
+      </div>
+    </div>
+    <footer class="modal-actions">
+      <div class="spacer"></div>
+      <button type="button" class="btn btn-ghost" id="cancelSyncSetupBtn">Отмена</button>
+      <button type="button" class="btn btn-primary" id="saveSyncTokenBtn">Сохранить</button>
     </footer>
   </dialog>
 
