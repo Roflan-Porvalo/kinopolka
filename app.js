@@ -6,6 +6,8 @@
   const THEME_KEY = 'kinopolka.theme';
   const BACKUP_KEY = 'kinopolka.backup.v1';
   const DELETED_ITEMS_KEY = 'kinopolka.deleted.v1';
+  const TMDB_API_KEY = 'kinopolka.tmdb.apiKey';
+  const TMDB_REGION_KEY = 'kinopolka.tmdb.region';
   const MAX_IMPORT = 5000;
   const DAY_MS = 24 * 60 * 60 * 1000;
   const BACKUP_REMIND_DAYS = 14;
@@ -115,6 +117,8 @@
     autofillBtn: $('#autofillBtn'),
     autofillHint: $('#autofillHint'),
     autofillResult: $('#autofillResult'),
+    watchItemAction: $('#watchItemAction'),
+    openWatchFromModalBtn: $('#openWatchFromModalBtn'),
     typeSeg: $('#typeSeg'),
     statusSeg: $('#statusSeg'),
     fFavorite: $('#fFavorite'),
@@ -157,6 +161,19 @@
     cancelSyncSetupBtn: $('#cancelSyncSetupBtn'),
     resetSyncTokenBtn: $('#resetSyncTokenBtn'),
     syncTokenInput: $('#syncTokenInput'),
+    watchDialog: $('#watchDialog'),
+    closeWatchBtn: $('#closeWatchBtn'),
+    watchEyebrow: $('#watchEyebrow'),
+    watchTitle: $('#watchTitle'),
+    watchSubtitle: $('#watchSubtitle'),
+    watchRegionSelect: $('#watchRegionSelect'),
+    watchRefreshBtn: $('#watchRefreshBtn'),
+    watchSettingsToggle: $('#watchSettingsToggle'),
+    watchKeyPanel: $('#watchKeyPanel'),
+    tmdbApiKeyInput: $('#tmdbApiKeyInput'),
+    watchSaveApiKeyBtn: $('#watchSaveApiKeyBtn'),
+    watchRemoveApiKeyBtn: $('#watchRemoveApiKeyBtn'),
+    watchResults: $('#watchResults'),
     toast: $('#toast'),
     toastIcon: $('#toastIcon'),
     toastText: $('#toastText'),
@@ -185,7 +202,9 @@
     autofillLoading: false,
     autofillResult: null,
     randomPickId: null,
-    textImportPrepared: []
+    textImportPrepared: [],
+    watchCurrentItem: null,
+    watchRequestId: 0
   };
 
   // ===== Хранение =====
@@ -594,7 +613,7 @@
       ${item.rating ? `<span class="rating-tag">${ico('star')}${item.rating}</span>` : ''}
     </div>`;
     const posterImage = item.poster
-      ? `<img class="poster-img" src="${esc(item.poster)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">`
+      ? `<img class="poster-img" src="${esc(posterDisplayUrl(item.poster))}" data-direct-src="${esc(item.poster)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">`
       : '';
     const favTitle = item.favorite ? 'Убрать из избранного' : 'Добавить в избранное';
 
@@ -615,6 +634,7 @@
           ${item.rating ? `<span class="rating-pill">${ico('star')}${item.rating}</span>` : ''}
         </div>
         <div class="poster-actions">
+          <button type="button" class="glass-btn" data-action="watch" title="Где посмотреть?" aria-label="Где посмотреть?">${ico('play-circle')}</button>
           <button type="button" class="glass-btn" data-action="edit" title="Редактировать" aria-label="Редактировать">${ico('pencil')}</button>
           <button type="button" class="glass-btn" data-action="delete" title="Удалить" aria-label="Удалить">${ico('trash')}</button>
         </div>
@@ -632,6 +652,7 @@
         ${item.notes ? `<p class="card-note">${esc(item.notes)}</p>` : ''}
       </div>
       <div class="card-actions">
+        <button type="button" class="icon-btn" data-action="watch" title="Где посмотреть?" aria-label="Где посмотреть?">${ico('play-circle')}</button>
         <button type="button" class="icon-btn" data-action="edit" title="Редактировать" aria-label="Редактировать">${ico('pencil')}</button>
         <button type="button" class="icon-btn" data-action="delete" title="Удалить" aria-label="Удалить">${ico('trash')}</button>
       </div>
@@ -640,9 +661,7 @@
 
   function renderGrid(items) {
     el.grid.innerHTML = items.map((item, index) => renderCard(item, index)).join('');
-    $$('.poster-img', el.grid).forEach((image) => {
-      image.addEventListener('error', () => image.remove(), { once: true });
-    });
+    $$('.poster-img', el.grid).forEach(bindPosterImage);
     const newCard = el.grid.querySelector('.card.is-new');
     if (newCard) {
       state.highlightId = null;
@@ -1049,6 +1068,7 @@
         const id = card.dataset.id;
         const name = action.dataset.action;
         if (name === 'edit' || name === 'open') openModal(id);
+        else if (name === 'watch') { const item = state.items.find((entry) => entry.id === id); if (item) openWatchDialog(item); }
         else if (name === 'delete') deleteItem(id);
         else if (name === 'episode') incrementEpisode(id);
         else if (name === 'favorite') toggleFavorite(id);
@@ -1081,6 +1101,7 @@
       else if (name === 'import') el.importInput.click();
       else if (name === 'text-import') openTextImport();
       else if (name === 'stats') openStats();
+      else if (name === 'watch-settings') openWatchDialog(null);
       else if (name === 'random') openRandom();
       else if (name === 'sync') openSyncSetup();
     });
@@ -1255,6 +1276,7 @@
     el.modalTitle.textContent = item ? 'Настройки тайтла' : 'Добавить на полку';
     el.saveBtn.textContent = item ? 'Сохранить' : 'Добавить';
     el.deleteItemBtn.hidden = !item;
+    el.watchItemAction.hidden = !item;
     syncGenreChips();
     el.modalBody.scrollTop = 0;
 
@@ -1418,49 +1440,115 @@
     el.deleteItemBtn.addEventListener('click', () => {
       if (state.editingId) deleteItem(state.editingId, true);
     });
+
+    el.openWatchFromModalBtn.addEventListener('click', () => {
+      const item = state.items.find((entry) => entry.id === state.editingId);
+      if (item) openWatchDialog(item);
+    });
   }
 
   // ===== Автозаполнение по названию =====
 
   async function fetchJsonOnce(url, options) {
     const controller = new AbortController();
-    const timer = window.setTimeout(() => controller.abort(), 12000);
+    // Дольше, чем тайм-аут встроенного Windows-прокси (12 секунд),
+    // чтобы браузер не отменял запрос одновременно с ответом прокси.
+    const timer = window.setTimeout(() => controller.abort(), 18000);
     try {
       const response = await fetch(url, {
         ...options,
         signal: controller.signal,
         headers: { Accept: 'application/json', ...(options.headers || {}) }
       });
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      if (!response.ok) {
+        let message = `HTTP ${response.status}`;
+        try {
+          const payload = await response.clone().json();
+          if (payload && (payload.status_message || payload.message)) message += ': ' + (payload.status_message || payload.message);
+        } catch (error) {}
+        throw new Error(message);
+      }
       return await response.json();
     } finally {
       window.clearTimeout(timer);
     }
   }
 
-  async function fetchJson(url, options = {}) {
+  function hasWindowsDesktopProxy() {
+    return location.protocol === 'http:'
+      && (location.hostname === '127.0.0.1' || location.hostname === 'localhost')
+      && location.port === '8746';
+  }
+
+  function posterDisplayUrl(url) {
+    const value = String(url || '').trim();
+    if (!value || !hasWindowsDesktopProxy()) return value;
     try {
-      return await fetchJsonOnce(url, options);
+      const target = new URL(value, location.href);
+      if (target.protocol !== 'http:' && target.protocol !== 'https:') return value;
+      if (target.origin === location.origin) return value;
+      // Загружаем постер через тот же локальный прокси, что и метаданные.
+      // Это помогает, когда WebView2 не может напрямую открыть CDN изображений.
+      return '/__proxy?url=' + encodeURIComponent(target.href);
     } catch (error) {
-      if (options && options.method === 'POST') throw error;
-      if (!(error instanceof TypeError)) throw error;
-      // Прямой запрос не удался (CORS). В настольном/мобильном приложении
-      // есть локальный прокси на том же origin; на веб-версии — fallback на allorigins.
-      const localProxy = '/__proxy?url=' + encodeURIComponent(url);
+      return value;
+    }
+  }
+
+  function bindPosterImage(image) {
+    if (!image) return;
+    image.addEventListener('error', () => {
+      const direct = image.dataset.directSrc;
+      if (direct && !image.dataset.directFallback) {
+        try {
+          const directUrl = new URL(direct, location.href).href;
+          if (image.src !== directUrl) {
+            image.dataset.directFallback = '1';
+            image.src = directUrl;
+            return;
+          }
+        } catch (error) {
+          /* Некорректная ссылка — удаляем сломанное изображение ниже. */
+        }
+      }
+      image.remove();
+    });
+  }
+
+  async function fetchJson(url, options = {}) {
+    // POST-запросы не проксируем: поиск постеров использует только GET.
+    if (options && String(options.method || 'GET').toUpperCase() !== 'GET') {
+      return fetchJsonOnce(url, options);
+    }
+
+    const localProxy = '/__proxy?url=' + encodeURIComponent(url);
+    const publicProxy = 'https://api.allorigins.win/raw?url=' + encodeURIComponent(url);
+    // В Windows сначала используем встроенный прокси: он снимает CORS-ограничения
+    // WebView2. В остальных версиях сначала пробуем прямой запрос.
+    const candidates = hasWindowsDesktopProxy()
+      ? [localProxy, url, publicProxy]
+      : [url, publicProxy];
+
+    let lastError = null;
+    for (const candidate of candidates) {
       try {
-        return await fetchJsonOnce(localProxy, options);
-      } catch (localError) {
-        const publicProxy = 'https://api.allorigins.win/raw?url=' + encodeURIComponent(url);
-        return await fetchJsonOnce(publicProxy, options);
+        return await fetchJsonOnce(candidate, options);
+      } catch (error) {
+        // Переходим к следующему маршруту и при CORS/тайм-ауте, и при HTTP 4xx/5xx.
+        lastError = error;
       }
     }
+    throw lastError || new Error('Не удалось получить ответ от сервиса поиска.');
   }
 
   async function searchAniList(title) {
     const query = 'query ($search: String) { Page(page: 1, perPage: 5) { media(search: $search, type: ANIME, isAdult: false, sort: SEARCH_MATCH) { id title { romaji english native } startDate { year } genres episodes coverImage { large } } } }';
     const url = 'https://graphql.anilist.co?query=' + encodeURIComponent(query) + '&variables=' + encodeURIComponent(JSON.stringify({ search: title }));
     const data = await fetchJson(url);
-    const media = data && data.data && data.data.Page && data.data.Page.media && data.data.Page.media[0];
+    const mediaList = data && data.data && data.data.Page && Array.isArray(data.data.Page.media)
+      ? data.data.Page.media
+      : [];
+    const media = mediaList.find((entry) => entry && entry.coverImage && entry.coverImage.large) || mediaList[0];
     if (!media) return null;
     const foundTitle = (media.title && (media.title.english || media.title.romaji || media.title.native)) || title;
     const episodes = clampInt(media.episodes, 0, 9999, 0);
@@ -1479,7 +1567,7 @@
   async function searchTvmaze(title) {
     const search = await fetchJson('https://api.tvmaze.com/search/shows?q=' + encodeURIComponent(title));
     const shows = Array.isArray(search) ? search.map((entry) => entry && entry.show).filter(Boolean) : [];
-    const show = shows[0];
+    const show = shows.find((entry) => entry.image && (entry.image.original || entry.image.medium)) || shows[0];
     if (!show) return null;
 
     let seasons = [];
@@ -1517,7 +1605,7 @@
     const results = data && Array.isArray(data.results)
       ? data.results.filter((entry) => entry && (entry.trackName || entry.collectionName))
       : [];
-    const result = results[0];
+    const result = results.find((entry) => entry.artworkUrl100) || results[0];
     if (!result) return null;
     return {
       source: 'iTunes',
@@ -1538,16 +1626,21 @@
         ? [searchTvmaze]
         : [searchItunes];
     let firstError = null;
+    let firstResult = null;
     let succeeded = false;
     for (const source of sources) {
       try {
         const result = await source(title);
         succeeded = true;
-        if (result) return result;
+        if (!result) continue;
+        // Если первый каталог нашёл карточку без изображения, проверяем следующий.
+        if (result.poster) return result;
+        if (!firstResult) firstResult = result;
       } catch (error) {
         if (!firstError) firstError = error;
       }
     }
+    if (firstResult) return firstResult;
     if (!succeeded && firstError) throw firstError;
     return null;
   }
@@ -1562,6 +1655,8 @@
     postersFilling = true;
     try {
       const pending = state.items.filter((item) => !item.poster);
+      let filled = 0;
+      let failed = 0;
       if (pending.length) {
         for (const item of pending) {
           try {
@@ -1569,13 +1664,17 @@
             if (result && result.poster) {
               item.poster = result.poster;
               item.updatedAt = Date.now();
+              filled += 1;
             }
           } catch (error) {
-            /* постер не найден — оставляем пустым */
+            failed += 1;
           }
         }
         persist();
         render();
+        if (filled === 0 && failed > 0) {
+          showToast('Не удалось подключиться к каталогам постеров. Проверьте интернет и повторите поиск.', 'error');
+        }
       }
     } finally {
       postersFilling = false;
@@ -1601,7 +1700,7 @@
         : '';
     const details = [result.year, genres, seasonText].filter(Boolean).join(' · ');
     const poster = result.poster
-      ? `<img src="${esc(result.poster)}" alt="" loading="lazy" referrerpolicy="no-referrer">`
+      ? `<img src="${esc(posterDisplayUrl(result.poster))}" data-direct-src="${esc(result.poster)}" alt="" loading="lazy" referrerpolicy="no-referrer">`
       : `<span aria-hidden="true">${esc(titleInitial(result.title || el.fTitle.value))}</span>`;
 
     el.autofillResult.innerHTML = `<div class="autofill-poster" style="--h1:${hue1};--h2:${hue2}">${poster}</div>
@@ -1612,8 +1711,7 @@
       <button type="button" class="btn btn-primary autofill-apply" data-autofill-apply>Заполнить</button>`;
     el.autofillResult.hidden = false;
 
-    const image = el.autofillResult.querySelector('.autofill-poster img');
-    if (image) image.addEventListener('error', () => image.remove(), { once: true });
+    bindPosterImage(el.autofillResult.querySelector('.autofill-poster img'));
   }
 
   function applyAutofill() {
@@ -1695,8 +1793,9 @@
       el.autofillHint.textContent = `Найдено в ${result.source}. Проверьте данные.`;
     } catch (error) {
       if (token !== state.autofillToken) return;
-      el.autofillHint.textContent = 'Сервис недоступен — заполните вручную.';
-      showToast('Не удалось получить данные из интернета. Заполните поля вручную.', 'error');
+      const reason = error && error.message ? String(error.message).slice(0, 90) : 'ошибка сети';
+      el.autofillHint.textContent = `Сервисы поиска недоступны (${reason}). Проверьте интернет и повторите попытку.`;
+      showToast('Не удалось получить данные из интернета. Проверьте подключение.', 'error');
     } finally {
       if (token === state.autofillToken) setAutofillLoading(false);
     }
@@ -1737,7 +1836,7 @@
     if (item.seasons.length) parts.push(seasonLabel(item.seasons.length));
     if (item.rating) parts.push(`★ ${item.rating}`);
     const poster = item.poster
-      ? `<span aria-hidden="true">${esc(titleInitial(item.title))}</span><img src="${esc(item.poster)}" alt="" loading="lazy" referrerpolicy="no-referrer">`
+      ? `<span aria-hidden="true">${esc(titleInitial(item.title))}</span><img src="${esc(posterDisplayUrl(item.poster))}" data-direct-src="${esc(item.poster)}" alt="" loading="lazy" referrerpolicy="no-referrer">`
       : `<span aria-hidden="true">${esc(titleInitial(item.title))}</span>`;
     const tags = item.genres.slice(0, 4)
       .map((genre) => `<span class="tag">${esc(genre)}</span>`)
@@ -1754,8 +1853,7 @@
       </div>
     </div>`;
 
-    const image = el.randomResult.querySelector('.random-poster img');
-    if (image) image.addEventListener('error', () => image.remove(), { once: true });
+    bindPosterImage(el.randomResult.querySelector('.random-poster img'));
     el.randomOpenBtn.disabled = false;
     el.randomRerollBtn.disabled = false;
   }
@@ -2336,6 +2434,308 @@
     el.textImportApplyBtn.addEventListener('click', applyTextImport);
   }
 
+  // ===== Где посмотреть? (TMDB + JustWatch) =====
+
+  const WATCH_REGIONS = new Set(Array.from(el.watchRegionSelect.options).map((option) => option.value));
+  const watchResultsCache = new Map();
+
+  function cleanTmdbKey(value) {
+    return String(value || '').trim().replace(/[^\x20-\x7E]/g, '');
+  }
+
+  function getTmdbApiKey() {
+    try { return cleanTmdbKey(localStorage.getItem(TMDB_API_KEY) || ''); } catch (error) { return ''; }
+  }
+
+  function setTmdbApiKey(value) {
+    try {
+      const key = cleanTmdbKey(value);
+      if (key) localStorage.setItem(TMDB_API_KEY, key);
+      else localStorage.removeItem(TMDB_API_KEY);
+      return true;
+    } catch (error) {
+      return false;
+    }
+  }
+
+  function getWatchRegion() {
+    try {
+      const saved = String(localStorage.getItem(TMDB_REGION_KEY) || '').toUpperCase();
+      if (WATCH_REGIONS.has(saved)) return saved;
+    } catch (error) {}
+    const browserRegion = String((navigator.language || 'ru-RU').split('-')[1] || '').toUpperCase();
+    return WATCH_REGIONS.has(browserRegion) ? browserRegion : 'RU';
+  }
+
+  function setWatchRegion(region) {
+    const value = String(region || '').toUpperCase();
+    if (!WATCH_REGIONS.has(value)) return;
+    try { localStorage.setItem(TMDB_REGION_KEY, value); } catch (error) {}
+  }
+
+  async function tmdbRequest(path, params = {}, apiKeyOverride = '') {
+    const apiKey = cleanTmdbKey(apiKeyOverride || getTmdbApiKey());
+    if (!apiKey) throw new Error('Сначала добавьте TMDB API Key в настройках площадок.');
+    const query = new URLSearchParams({ api_key: apiKey, language: 'ru-RU', ...params });
+    const endpoint = 'https://api.themoviedb.org/3' + path + '?' + query.toString();
+    return fetchJson(endpoint);
+  }
+
+  function normalizedSearchTitle(value) {
+    return String(value || '')
+      .normalize('NFKD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLocaleLowerCase('ru-RU')
+      .replace(/ё/g, 'е')
+      .replace(/[^a-z0-9а-я]+/gi, ' ')
+      .trim()
+      .replace(/\s+/g, ' ');
+  }
+
+  function tmdbItemYear(entry, mediaType) {
+    const date = mediaType === 'movie' ? entry.release_date : entry.first_air_date;
+    return date && /^\d{4}/.test(date) ? Number(date.slice(0, 4)) : 0;
+  }
+
+  function scoreTmdbMatch(entry, title, year, mediaType) {
+    const wanted = normalizedSearchTitle(title);
+    const names = mediaType === 'movie'
+      ? [entry.title, entry.original_title]
+      : [entry.name, entry.original_name];
+    const cleanNames = names.map(normalizedSearchTitle).filter(Boolean);
+    let score = 0;
+    if (cleanNames.includes(wanted)) score += 100;
+    else if (cleanNames.some((name) => name.startsWith(wanted) || wanted.startsWith(name))) score += 55;
+    else if (cleanNames.some((name) => name.includes(wanted) || wanted.includes(name))) score += 35;
+
+    const resultYear = tmdbItemYear(entry, mediaType);
+    if (year && resultYear) {
+      const distance = Math.abs(year - resultYear);
+      if (distance === 0) score += 24;
+      else if (distance === 1) score += 10;
+      else if (distance > 4) score -= 15;
+    }
+    score += Math.min(5, Math.max(0, Number(entry.popularity) || 0) / 100);
+    return score;
+  }
+
+  async function findTmdbMatch(item) {
+    const mediaType = item.type === 'movie' ? 'movie' : 'tv';
+    const params = { query: item.title, include_adult: 'false', page: '1' };
+    if (item.year) {
+      if (mediaType === 'movie') params.year = String(item.year);
+      else params.first_air_date_year = String(item.year);
+    }
+    const data = await tmdbRequest('/search/' + mediaType, params);
+    const results = data && Array.isArray(data.results) ? data.results : [];
+    if (!results.length) return null;
+
+    const best = results
+      .map((entry) => ({ entry, score: scoreTmdbMatch(entry, item.title, item.year, mediaType) }))
+      .sort((a, b) => b.score - a.score)[0];
+    if (!best || best.score < 25) return null;
+    return { ...best.entry, mediaType, matchScore: best.score };
+  }
+
+  function watchProviderPageUrl(match, suppliedLink) {
+    if (suppliedLink && /^https:\/\//i.test(suppliedLink)) return suppliedLink;
+    return match.mediaType === 'movie'
+      ? `https://www.themoviedb.org/movie/${encodeURIComponent(match.id)}`
+      : `https://www.themoviedb.org/tv/${encodeURIComponent(match.id)}`;
+  }
+
+  function watchProviderGroup(title, providers, key) {
+    const entries = Array.isArray(providers) ? providers : [];
+    if (!entries.length) return '';
+    const seen = new Set();
+    const unique = entries.filter((entry) => {
+      const id = entry && (entry.provider_id || entry.provider_name);
+      if (!id || seen.has(id)) return false;
+      seen.add(id);
+      return true;
+    });
+    const cards = unique.map((provider) => {
+      const name = provider.provider_name || 'Стриминговый сервис';
+      const logo = provider.logo_path ? `https://image.tmdb.org/t/p/w92${provider.logo_path}` : '';
+      return `<div class="watch-provider">
+        ${logo
+          ? `<span class="watch-provider-logo"><img src="${esc(posterDisplayUrl(logo))}" data-direct-src="${esc(logo)}" alt="" loading="lazy" referrerpolicy="no-referrer"></span>`
+          : `<span class="watch-provider-logo watch-provider-logo--fallback">${esc(titleInitial(name))}</span>`}
+        <span class="watch-provider-name">${esc(name)}</span>
+      </div>`;
+    }).join('');
+    return `<section class="watch-group watch-group--${key}"><h3>${esc(title)}</h3><div class="watch-provider-grid">${cards}</div></section>`;
+  }
+
+  function renderWatchPrompt(message, kind = 'info', extra = '') {
+    const icon = kind === 'error' ? 'alert' : kind === 'empty' ? 'search' : 'info';
+    el.watchResults.innerHTML = `<div class="watch-message watch-message--${kind}"><span class="watch-message-icon">${ico(icon)}</span><div><strong>${esc(message)}</strong>${extra ? `<p>${extra}</p>` : ''}</div></div>`;
+  }
+
+  function renderWatchData(item, match, regionData, region) {
+    const matchedTitle = match.mediaType === 'movie' ? match.title : match.name;
+    const year = tmdbItemYear(match, match.mediaType);
+    const pageUrl = watchProviderPageUrl(match, regionData && regionData.link);
+    const groups = [
+      watchProviderGroup('Бесплатно', regionData && regionData.free, 'free'),
+      watchProviderGroup('Бесплатно с рекламой', regionData && regionData.ads, 'ads'),
+      watchProviderGroup('По подписке', regionData && regionData.flatrate, 'flatrate'),
+      watchProviderGroup('Аренда', regionData && regionData.rent, 'rent'),
+      watchProviderGroup('Покупка', regionData && regionData.buy, 'buy')
+    ].filter(Boolean);
+
+    const intro = `<div class="watch-match"><div><span class="watch-match-label">Совпадение в каталоге TMDB</span><strong>${esc(matchedTitle || item.title)}</strong><span>${year || item.year || 'Год не указан'} · ${match.mediaType === 'movie' ? 'Фильм' : 'Сериал'}</span></div><a href="${esc(pageUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary watch-open-link">Открыть варианты <svg class="icon"><use href="#i-arrow-up-right"/></svg></a></div>`;
+
+    if (!groups.length) {
+      el.watchResults.innerHTML = `${intro}<div class="watch-message watch-message--empty"><span class="watch-message-icon">${ico('search')}</span><div><strong>Площадки не найдены</strong><p>TMDB / JustWatch пока не показывают доступные варианты для этого тайтла в выбранной стране. Проверьте другой регион или откройте страницу TMDB.</p></div></div>`;
+      return;
+    }
+
+    el.watchResults.innerHTML = `${intro}<div class="watch-groups">${groups.join('')}</div><p class="watch-results-note">Список зависит от выбранной страны и может меняться. Доступность указана по данным JustWatch; кнопка выше открывает страницу с актуальными вариантами и ссылками на сервисы.</p>`;
+    $$('.watch-provider-logo img', el.watchResults).forEach(bindPosterImage);
+  }
+
+  async function loadWatchProviders() {
+    const item = state.watchCurrentItem;
+    if (!item) {
+      renderWatchPrompt('Откройте «Где посмотреть?» на карточке фильма, сериала или аниме, чтобы подобрать площадки.', 'info');
+      return;
+    }
+    const apiKey = getTmdbApiKey();
+    if (!apiKey) {
+      renderWatchPrompt('Подключите TMDB API, чтобы увидеть сервисы и варианты просмотра.', 'info', 'Нажмите «API-ключ», вставьте свой TMDB API Key (v3) и сохраните его. Ключ хранится только на этом устройстве.');
+      el.watchKeyPanel.hidden = false;
+      return;
+    }
+
+    const region = getWatchRegion();
+    const requestId = ++state.watchRequestId;
+    const cacheKey = [region, item.type, normalizedSearchTitle(item.title), item.year || ''].join('|');
+    const cached = watchResultsCache.get(cacheKey);
+    if (cached && Date.now() - cached.savedAt < 6 * 60 * 60 * 1000) {
+      renderWatchData(item, cached.match, cached.regionData, region);
+      return;
+    }
+
+    el.watchRefreshBtn.disabled = true;
+    el.watchRefreshBtn.classList.add('is-loading');
+    renderWatchPrompt('Ищем тайтл и проверяем доступность площадок…', 'loading');
+    try {
+      const match = await findTmdbMatch(item);
+      if (requestId !== state.watchRequestId) return;
+      if (!match) {
+        const manualUrl = 'https://www.themoviedb.org/search?query=' + encodeURIComponent(item.title);
+        renderWatchPrompt('Не удалось точно найти этот тайтл в TMDB.', 'empty', `Проверьте название или <a href="${esc(manualUrl)}" target="_blank" rel="noopener noreferrer">найдите его вручную в TMDB</a>. Для аниме попробуйте альтернативное название.`);
+        return;
+      }
+      const providerData = await tmdbRequest(`/${match.mediaType}/${match.id}/watch/providers`);
+      if (requestId !== state.watchRequestId) return;
+      const regionData = providerData && providerData.results && providerData.results[region]
+        ? providerData.results[region]
+        : null;
+      watchResultsCache.set(cacheKey, { savedAt: Date.now(), match, regionData });
+      renderWatchData(item, match, regionData, region);
+    } catch (error) {
+      if (requestId !== state.watchRequestId) return;
+      const message = error && error.message ? error.message : String(error);
+      const invalidKey = /invalid api key|api key.*valid|401|unauthorized/i.test(message);
+      renderWatchPrompt(
+        invalidKey ? 'TMDB не принял API-ключ.' : 'Не удалось получить данные о площадках.',
+        'error',
+        invalidKey
+          ? 'Проверьте, что вставили именно API Key (v3 auth), а не API Read Access Token. Откройте настройки ключа и сохраните его заново.'
+          : 'Проверьте подключение к интернету и попробуйте ещё раз. Если ошибка повторяется, проверьте API-ключ TMDB.'
+      );
+    } finally {
+      if (requestId === state.watchRequestId) {
+        el.watchRefreshBtn.disabled = false;
+        el.watchRefreshBtn.classList.remove('is-loading');
+      }
+    }
+  }
+
+  function openWatchDialog(item) {
+    state.watchRequestId += 1;
+    state.watchCurrentItem = item || null;
+    const region = getWatchRegion();
+    el.watchRegionSelect.value = region;
+    el.watchEyebrow.textContent = item ? 'Доступность по стране' : 'Настройка функции';
+    el.watchTitle.textContent = item ? 'Где посмотреть?' : 'Площадки для просмотра';
+    el.watchSubtitle.textContent = item
+      ? `${item.title}${item.year ? ' · ' + item.year : ''} · ${TYPES[item.type].label}`
+      : 'Выберите страну и подключите поиск доступности фильмов, сериалов и аниме.';
+    el.watchRefreshBtn.hidden = !item;
+    el.watchKeyPanel.hidden = Boolean(getTmdbApiKey());
+    el.watchSettingsToggle.querySelector('span').textContent = getTmdbApiKey() ? 'Изменить API-ключ' : 'Настроить API-ключ';
+    el.tmdbApiKeyInput.value = '';
+    el.watchRemoveApiKeyBtn.hidden = !getTmdbApiKey();
+    if (!el.watchDialog.open) el.watchDialog.showModal();
+    document.body.classList.add('modal-open');
+    if (item) loadWatchProviders();
+    else renderWatchPrompt('Сначала подключите API-ключ TMDB. После этого кнопка «Где посмотреть?» появится в действиях каждой карточки.', 'info');
+  }
+
+  function bindWatchEvents() {
+    const tmdbLogo = $('.tmdb-brand img');
+    if (tmdbLogo) tmdbLogo.addEventListener('error', () => tmdbLogo.remove(), { once: true });
+    el.closeWatchBtn.addEventListener('click', () => el.watchDialog.close());
+    el.watchDialog.addEventListener('click', (event) => {
+      if (event.target === el.watchDialog) el.watchDialog.close();
+    });
+    el.watchDialog.addEventListener('close', () => {
+      state.watchRequestId += 1;
+      state.watchCurrentItem = null;
+      syncModalOpenClass();
+    });
+    el.watchRegionSelect.addEventListener('change', () => {
+      setWatchRegion(el.watchRegionSelect.value);
+      if (state.watchCurrentItem) loadWatchProviders();
+    });
+    el.watchRefreshBtn.addEventListener('click', () => loadWatchProviders());
+    el.watchSettingsToggle.addEventListener('click', () => {
+      el.watchKeyPanel.hidden = !el.watchKeyPanel.hidden;
+      if (!el.watchKeyPanel.hidden) {
+        el.tmdbApiKeyInput.value = getTmdbApiKey();
+        el.tmdbApiKeyInput.focus();
+      }
+    });
+    el.watchSaveApiKeyBtn.addEventListener('click', async () => {
+      const candidate = cleanTmdbKey(el.tmdbApiKeyInput.value);
+      if (!candidate) {
+        renderWatchPrompt('Вставьте TMDB API Key (v3).', 'error');
+        el.tmdbApiKeyInput.focus();
+        return;
+      }
+      el.watchSaveApiKeyBtn.disabled = true;
+      el.watchSaveApiKeyBtn.classList.add('is-loading');
+      try {
+        await tmdbRequest('/configuration', {}, candidate);
+        if (!setTmdbApiKey(candidate)) throw new Error('Браузер не разрешил сохранить ключ. Проверьте настройки хранилища.');
+        el.watchKeyPanel.hidden = true;
+        el.watchSettingsToggle.querySelector('span').textContent = 'Изменить API-ключ';
+        el.watchRemoveApiKeyBtn.hidden = false;
+        showToast('TMDB API-ключ сохранён на этом устройстве');
+        if (state.watchCurrentItem) await loadWatchProviders();
+        else renderWatchPrompt('Ключ подключён. Теперь откройте карточку любого тайтла и нажмите «Где посмотреть?».', 'info');
+      } catch (error) {
+        const message = error && error.message ? error.message : String(error);
+        renderWatchPrompt(/401|invalid api key|api key/i.test(message) ? 'TMDB отклонил этот ключ.' : 'Не удалось проверить API-ключ.', 'error', 'Убедитесь, что скопирован именно API Key (v3 auth), затем попробуйте ещё раз.');
+      } finally {
+        el.watchSaveApiKeyBtn.disabled = false;
+        el.watchSaveApiKeyBtn.classList.remove('is-loading');
+      }
+    });
+    el.watchRemoveApiKeyBtn.addEventListener('click', () => {
+      setTmdbApiKey('');
+      el.tmdbApiKeyInput.value = '';
+      el.watchKeyPanel.hidden = false;
+      el.watchRemoveApiKeyBtn.hidden = true;
+      el.watchSettingsToggle.querySelector('span').textContent = 'Настроить API-ключ';
+      watchResultsCache.clear();
+      renderWatchPrompt('TMDB API-ключ удалён с этого устройства.', 'info');
+    });
+  }
+
   // ===== Синхронизация с GitHub (Gist) =====
 
   const SYNC_TOKEN_KEY = 'kinopolka.sync.token';
@@ -2780,6 +3180,7 @@
     bindStatsEvents();
     bindTextImportEvents();
     bindSyncSetupEvents();
+    bindWatchEvents();
     bindBackupEvents();
     render();
     autoFillPosters();

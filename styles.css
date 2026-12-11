@@ -2078,6 +2078,75 @@ button.tag:hover { border-color: var(--border-strong); background: var(--surface
   .modal-actions .btn .icon { width: 14px; height: 14px; }
 }
 
+
+.watch-item-action { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; padding: 9px 11px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+.watch-item-action[hidden] { display: none !important; }
+.watch-item-action .btn { min-height: 34px; font-size: 10.5px; }
+.watch-item-action .btn .icon { width: 15px; height: 15px; }
+.watch-item-action > span { color: var(--text-3); font-size: 9.5px; font-weight: 600; }
+
+/* ===== Где посмотреть? ===== */
+.modal--watch { width: min(720px, calc(100vw - 28px)); max-height: min(88vh, 820px); max-height: min(88dvh, 820px); }
+.watch-heading { min-width: 0; }
+.watch-subtitle { margin: 5px 0 0; color: var(--text-2); font-size: 11px; font-weight: 600; overflow-wrap: anywhere; }
+.watch-body { gap: 14px; }
+.watch-toolbar { display: flex; align-items: end; gap: 9px; flex-wrap: wrap; }
+.watch-region-field { flex: 1 1 180px; }
+.watch-region-field .select-wrap select { width: 100%; padding-right: 34px; }
+.watch-refresh, .watch-key-toggle { height: 40px; flex: none; }
+.watch-refresh .icon, .watch-key-toggle .icon { width: 15px; height: 15px; }
+.watch-refresh.is-loading .icon { animation: spin 0.9s linear infinite; }
+.watch-key-panel { display: flex; flex-direction: column; gap: 12px; padding: 14px; border: 1px solid var(--border); border-radius: 15px; background: var(--surface); }
+.watch-key-panel[hidden] { display: none !important; }
+.watch-key-copy { display: flex; flex-direction: column; gap: 4px; }
+.watch-key-copy strong { font-size: 12px; font-weight: 800; }
+.watch-key-copy p { margin: 0; color: var(--text-2); font-size: 10.5px; line-height: 1.55; }
+.watch-key-panel .hint { line-height: 1.55; }
+.watch-key-panel .hint a, .watch-message a { color: var(--accent-text); text-decoration: underline; text-underline-offset: 2px; }
+.watch-key-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.watch-key-actions .btn { min-height: 38px; }
+.watch-results { display: flex; flex-direction: column; gap: 13px; min-height: 95px; }
+.watch-message { display: flex; align-items: flex-start; gap: 11px; padding: 16px; border: 1px dashed var(--border-strong); border-radius: 14px; background: var(--surface); }
+.watch-message-icon { display: grid; place-items: center; width: 30px; height: 30px; flex: none; border-radius: 9px; background: var(--accent-soft); color: var(--accent-text); }
+.watch-message-icon .icon { width: 16px; height: 16px; }
+.watch-message strong { display: block; color: var(--text); font-size: 11.5px; font-weight: 800; }
+.watch-message p { margin: 4px 0 0; color: var(--text-2); font-size: 10.5px; line-height: 1.55; }
+.watch-message--error .watch-message-icon { color: var(--rose); background: rgba(251, 113, 133, 0.12); }
+.watch-message--loading .watch-message-icon .icon { animation: spin 1.1s linear infinite; }
+.watch-match { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 14px; border: 1px solid var(--border); border-radius: 14px; background: linear-gradient(110deg, var(--accent-soft), transparent 68%); }
+.watch-match > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.watch-match-label { color: var(--accent-text); font-size: 8px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; }
+.watch-match strong { color: var(--text); font-size: 13px; font-weight: 800; overflow-wrap: anywhere; }
+.watch-match > div > span:last-child { color: var(--text-3); font-size: 9.5px; font-weight: 600; }
+.watch-open-link { min-height: 38px; flex: none; font-size: 10px; white-space: nowrap; }
+.watch-open-link .icon { width: 14px; height: 14px; }
+.watch-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.watch-group { min-width: 0; padding: 12px; border: 1px solid var(--border); border-radius: 13px; background: var(--surface); }
+.watch-group h3 { margin: 0 0 9px; color: var(--text-2); font-size: 10px; font-weight: 800; letter-spacing: 0.04em; }
+.watch-provider-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.watch-provider { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.watch-provider-logo { display: grid; place-items: center; width: 30px; height: 30px; flex: none; overflow: hidden; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-solid); }
+.watch-provider-logo img { width: 100%; height: 100%; object-fit: contain; }
+.watch-provider-logo--fallback { background: var(--accent-soft); color: var(--accent-text); font-size: 12px; font-weight: 800; }
+.watch-provider-name { overflow: hidden; color: var(--text); font-size: 9.5px; font-weight: 700; line-height: 1.35; text-overflow: ellipsis; }
+.watch-results-note { margin: 0; color: var(--text-3); font-size: 9.5px; line-height: 1.55; }
+.watch-attribution { display: flex; align-items: center; gap: 10px; padding-top: 11px; border-top: 1px solid var(--border); }
+.tmdb-brand { position: relative; display: grid; place-items: center; width: 70px; min-width: 70px; min-height: 28px; padding: 5px; border-radius: 7px; background: #fff; }
+.tmdb-brand span { color: #01b4e4; font-size: 15px; font-weight: 900; letter-spacing: -0.06em; }
+.tmdb-brand img { position: absolute; inset: 4px; display: block; width: calc(100% - 8px); height: calc(100% - 8px); object-fit: contain; background: #fff; }
+.watch-attribution p { margin: 0; color: var(--text-3); font-size: 8.5px; line-height: 1.45; }
+
+@media (max-width: 620px) {
+  .watch-toolbar { align-items: stretch; }
+  .watch-region-field { flex-basis: 100%; }
+  .watch-refresh, .watch-key-toggle { flex: 1; justify-content: center; }
+  .watch-groups { grid-template-columns: 1fr; }
+  .watch-match { align-items: flex-start; flex-direction: column; }
+  .watch-open-link { align-self: stretch; justify-content: center; }
+  .watch-provider-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .watch-attribution { align-items: flex-start; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *,

@@ -54,6 +54,9 @@
     <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20.1S3.7 15.2 3.7 9.7a4.6 4.6 0 0 1 8.3-2.6 4.6 4.6 0 0 1 8.3 2.6c0 5.5-8.3 10.4-8.3 10.4Z"/></symbol>
     <symbol id="i-dice" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.2" fill="currentColor" stroke="none"/><circle cx="15" cy="9" r="1.2" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="9" cy="15" r="1.2" fill="currentColor" stroke="none"/><circle cx="15" cy="15" r="1.2" fill="currentColor" stroke="none"/></symbol>
     <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V11M10 20V4M16 20v-6M2.5 20h19"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 7v5h-5"/><path d="M4.9 14a8 8 0 0 0 14.2 2M4 17v-5h5"/><path d="M19.1 10A8 8 0 0 0 4.9 8"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1a1.7 1.7 0 0 1-2.4 2.4l-.1-.1a1.7 1.7 0 0 0-2.9 1.2v.2a1.7 1.7 0 0 1-3.4 0v-.2a1.7 1.7 0 0 0-2.9-1.2l-.1.1a1.7 1.7 0 0 1-2.4-2.4l.1-.1a1.7 1.7 0 0 0-1.2-2.9H4a1.7 1.7 0 0 1 0-3.4h.2a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a1.7 1.7 0 0 1 2.4-2.4l.1.1a1.7 1.7 0 0 0 2.9-1.2V4a1.7 1.7 0 0 1 3.4 0v.2a1.7 1.7 0 0 0 2.9 1.2l.1-.1a1.7 1.7 0 0 1 2.4 2.4l-.1.1a1.7 1.7 0 0 0 1.2 2.9h.2a1.7 1.7 0 0 1 0 3.4h-.2a1.7 1.7 0 0 0-1.2 2.9Z"/></symbol>
+    <symbol id="i-arrow-up-right" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></symbol>
     <symbol id="i-text" viewBox="0 0 24 24"><path d="M5 4.5h11l3 3v12H5v-15Z"/><path d="M8.5 9h7M8.5 12.5h5M8.5 16h3"/></symbol>
     <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 20 6v5.2c0 4.9-3.4 8.4-8 9.8-4.6-1.4-8-4.9-8-9.8V6l8-3Z"/><path d="m8.6 11.7 2.3 2.3 4.5-4.7"/></symbol>
     <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z"/></symbol>
@@ -131,6 +134,9 @@
               </button>
               <button type="button" class="menu-item" data-menu-action="stats" role="menuitem">
                 <svg class="icon"><use href="#i-chart"/></svg><span>Статистика полки</span>
+              </button>
+              <button type="button" class="menu-item" data-menu-action="watch-settings" role="menuitem">
+                <svg class="icon"><use href="#i-play-circle"/></svg><span>Настройки площадок</span>
               </button>
               <div class="menu-sep"></div>
               <button type="button" class="menu-item" data-menu-action="random" role="menuitem">
@@ -285,6 +291,10 @@
           <span class="autofill-hint" id="autofillHint">AniList · TVMaze · iTunes</span>
         </div>
         <div class="autofill-result" id="autofillResult" hidden></div>
+        <div class="watch-item-action" id="watchItemAction" hidden>
+          <button type="button" class="btn btn-ghost" id="openWatchFromModalBtn"><svg class="icon"><use href="#i-play-circle"/></svg><span>Где посмотреть?</span></button>
+          <span>Доступные площадки в выбранной стране</span>
+        </div>
 
         <div class="field">
           <label>Тип</label>
@@ -408,6 +418,85 @@
       <button type="button" class="icon-btn" id="closeStatsBtn" aria-label="Закрыть"><svg class="icon"><use href="#i-close"/></svg></button>
     </header>
     <div class="modal-body" id="statsBody"></div>
+  </dialog>
+
+
+  <dialog class="modal modal--watch" id="watchDialog" aria-labelledby="watchTitle">
+    <header class="modal-head">
+      <div class="watch-heading">
+        <p class="eyebrow" id="watchEyebrow">Доступность по стране</p>
+        <h2 id="watchTitle">Где посмотреть?</h2>
+        <p class="watch-subtitle" id="watchSubtitle"></p>
+      </div>
+      <button type="button" class="icon-btn" id="closeWatchBtn" aria-label="Закрыть"><svg class="icon"><use href="#i-close"/></svg></button>
+    </header>
+    <div class="modal-body watch-body">
+      <div class="watch-toolbar">
+        <div class="field watch-region-field">
+          <label for="watchRegionSelect">Страна просмотра</label>
+          <div class="select-wrap">
+            <svg class="icon select-icon"><use href="#i-chevron-down"/></svg>
+            <select class="text-input" id="watchRegionSelect">
+              <option value="RU">Россия</option>
+              <option value="NL">Нидерланды</option>
+              <option value="US">США</option>
+              <option value="GB">Великобритания</option>
+              <option value="DE">Германия</option>
+              <option value="FR">Франция</option>
+              <option value="CA">Канада</option>
+              <option value="JP">Япония</option>
+              <option value="KR">Южная Корея</option>
+              <option value="KZ">Казахстан</option>
+              <option value="BY">Беларусь</option>
+              <option value="UA">Украина</option>
+              <option value="PL">Польша</option>
+              <option value="ES">Испания</option>
+              <option value="IT">Италия</option>
+              <option value="TR">Турция</option>
+              <option value="BR">Бразилия</option>
+              <option value="AU">Австралия</option>
+              <option value="IN">Индия</option>
+              <option value="SE">Швеция</option>
+              <option value="FI">Финляндия</option>
+              <option value="NO">Норвегия</option>
+              <option value="DK">Дания</option>
+              <option value="CH">Швейцария</option>
+              <option value="AT">Австрия</option>
+              <option value="BE">Бельгия</option>
+              <option value="CZ">Чехия</option>
+              <option value="PT">Португалия</option>
+            </select>
+          </div>
+        </div>
+        <button type="button" class="btn btn-ghost watch-refresh" id="watchRefreshBtn"><svg class="icon"><use href="#i-refresh"/></svg><span>Обновить</span></button>
+        <button type="button" class="btn btn-ghost watch-key-toggle" id="watchSettingsToggle"><svg class="icon"><use href="#i-settings"/></svg><span>API-ключ</span></button>
+      </div>
+
+      <section class="watch-key-panel" id="watchKeyPanel" hidden>
+        <div class="watch-key-copy">
+          <strong>Подключение TMDB</strong>
+          <p>Для поиска площадок нужен бесплатный ключ API TMDB. Он хранится только в этом браузере или приложении и не отправляется в синхронизацию Кинополки.</p>
+        </div>
+        <div class="field">
+          <label for="tmdbApiKeyInput">TMDB API Key (v3)</label>
+          <input class="text-input" id="tmdbApiKeyInput" type="password" autocomplete="off" placeholder="Вставьте ключ API TMDB">
+          <p class="hint">Получить ключ: <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener noreferrer">TMDB → Settings → API</a>. Выберите Developer и скопируйте API Key (v3 auth), не API Read Access Token.</p>
+        </div>
+        <div class="watch-key-actions">
+          <button type="button" class="btn btn-primary" id="watchSaveApiKeyBtn">Проверить и сохранить</button>
+          <button type="button" class="btn btn-ghost" id="watchRemoveApiKeyBtn" hidden>Удалить ключ</button>
+        </div>
+      </section>
+
+      <div class="watch-results" id="watchResults" aria-live="polite"></div>
+      <div class="watch-attribution">
+        <a class="tmdb-brand" href="https://www.themoviedb.org/" target="_blank" rel="noopener noreferrer" aria-label="The Movie Database">
+          <span>TMDB</span>
+          <img src="https://www.themoviedb.org/assets/2/v4/logos/v2/blue_long_2-9665a76b1ae401a510ec1e0ca40ddcb3b0cfe45f1d51b77a308fea0845885648.svg" alt="TMDB" loading="lazy">
+        </a>
+        <p>This product uses the TMDB API but is not endorsed or certified by TMDB. Данные о доступности предоставляются JustWatch через TMDB.</p>
+      </div>
+    </div>
   </dialog>
 
   <dialog class="modal modal--import" id="textImportDialog" aria-labelledby="textImportTitle">
