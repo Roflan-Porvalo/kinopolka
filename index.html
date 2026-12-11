@@ -137,7 +137,7 @@
                 <svg class="icon"><use href="#i-dice"/></svg><span>Что посмотреть?</span>
               </button>
               <div class="menu-sep"></div>
-              <p class="menu-note">Данные хранятся локально; синхронизация отправляет копию в ваш приватный Gist.</p>
+              <p class="menu-note">Данные хранятся локально. Для всех устройств используйте один GitHub-токен и общий приватный Gist.</p>
             </div>
           </div>
           <button type="button" class="btn btn-primary" id="addBtn" title="Добавить тайтл" aria-label="Добавить тайтл">
@@ -458,7 +458,7 @@
       <div class="field">
         <label for="syncTokenInput">GitHub Personal Access Token</label>
         <input class="text-input" id="syncTokenInput" type="password" autocomplete="off">
-        <p class="hint">Создайте токен на https://github.com/settings/tokens — с правом <code>gist</code>. После этого синхронизация сохранит коллекцию в приватный Gist.</p>
+        <p class="hint">Создайте токен на https://github.com/settings/tokens — с правом <code>gist</code>. Введите один и тот же токен на каждом устройстве: приложение найдёт общий приватный Gist автоматически.</p>
       </div>
     </div>
     <footer class="modal-actions">

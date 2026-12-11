@@ -5,6 +5,7 @@
   const PREFS_KEY = 'kinopolka.prefs.v1';
   const THEME_KEY = 'kinopolka.theme';
   const BACKUP_KEY = 'kinopolka.backup.v1';
+  const DELETED_ITEMS_KEY = 'kinopolka.deleted.v1';
   const MAX_IMPORT = 5000;
   const DAY_MS = 24 * 60 * 60 * 1000;
   const BACKUP_REMIND_DAYS = 14;
@@ -165,6 +166,7 @@
 
   const state = {
     items: [],
+    deleted: [],
     status: 'all',
     type: 'all',
     genre: 'all',
@@ -310,6 +312,39 @@
     }
   }
 
+  function normalizeDeletedItems(raw) {
+    if (!Array.isArray(raw)) return [];
+    const byId = new Map();
+    for (const entry of raw) {
+      if (!entry || typeof entry.id !== 'string' || !entry.id.trim()) continue;
+      const deletedAt = Number(entry.deletedAt);
+      if (!Number.isFinite(deletedAt) || deletedAt <= 0) continue;
+      const id = entry.id.trim().slice(0, 100);
+      const previous = byId.get(id);
+      if (!previous || deletedAt > previous.deletedAt) byId.set(id, { id, deletedAt });
+    }
+    return Array.from(byId.values());
+  }
+
+  function loadDeletedItems() {
+    try {
+      return normalizeDeletedItems(JSON.parse(localStorage.getItem(DELETED_ITEMS_KEY) || '[]'));
+    } catch (error) {
+      return [];
+    }
+  }
+
+  function recordDeletedItem(id, deletedAt = Date.now()) {
+    if (!id) return;
+    const existing = state.deleted.find((entry) => entry.id === id);
+    if (existing) existing.deletedAt = Math.max(existing.deletedAt, deletedAt);
+    else state.deleted.push({ id, deletedAt });
+  }
+
+  function clearDeletedItem(id) {
+    state.deleted = state.deleted.filter((entry) => entry.id !== id);
+  }
+
   function loadPrefs() {
     let prefs = {};
     try {
@@ -334,6 +369,7 @@
   function persist() {
     try {
       localStorage.setItem(ITEMS_KEY, JSON.stringify({ version: 2, items: state.items }));
+      localStorage.setItem(DELETED_ITEMS_KEY, JSON.stringify(state.deleted));
     } catch (error) {
       showToast('Не удалось сохранить. Возможно, в браузере закончилось место.', 'error');
     }
@@ -798,6 +834,8 @@
       return;
     }
     const [removed] = state.items.splice(index, 1);
+    const deletedAt = Math.max(Date.now(), Number(removed.updatedAt || 0) + 1);
+    recordDeletedItem(removed.id, deletedAt);
     persist();
     render();
     if (fromModal) closeModal();
@@ -807,6 +845,9 @@
       onAction: () => {
         if (state.items.some((item) => item.id === removed.id)) return;
         const insertAt = Math.min(index, state.items.length);
+        const deletedAt = state.deleted.find((entry) => entry.id === removed.id)?.deletedAt || 0;
+        removed.updatedAt = Math.max(Date.now(), (Number(removed.updatedAt) || 0) + 1, deletedAt + 1);
+        clearDeletedItem(removed.id);
         state.items.splice(insertAt, 0, removed);
         state.highlightId = removed.id;
         persist();
@@ -2273,6 +2314,8 @@
       actionLabel: 'Отменить',
       onAction: () => {
         const ids = new Set(added.map((item) => item.id));
+        const deletedAt = Date.now();
+        for (const item of added) recordDeletedItem(item.id, Math.max(deletedAt, (Number(item.updatedAt) || 0) + 1));
         state.items = state.items.filter((item) => !ids.has(item.id));
         persist();
         render();
@@ -2293,10 +2336,11 @@
     el.textImportApplyBtn.addEventListener('click', applyTextImport);
   }
 
-  // ===== Синхрозация с GitHub (Gist) =====
+  // ===== Синхронизация с GitHub (Gist) =====
 
   const SYNC_TOKEN_KEY = 'kinopolka.sync.token';
   const SYNC_GIST_ID_KEY = 'kinopolka.sync.gistId';
+  const SYNC_GIST_DESCRIPTION = 'Кинополка sync';
 
   function cleanToken(token) {
     return String(token || '').trim().replace(/[^\x20-\x7E]/g, '');
@@ -2339,7 +2383,8 @@
       ...options,
       headers: Object.assign({
         'Accept': 'application/vnd.github+json',
-        'Authorization': 'Bearer ' + token
+        'Authorization': 'Bearer ' + token,
+        'X-GitHub-Api-Version': '2022-11-28'
       }, (options && options.headers) || {})
     });
     if (!response.ok) {
@@ -2356,103 +2401,160 @@
   }
 
   function buildSyncPayload() {
-    return { version: 3, items: state.items, savedAt: Date.now() };
+    return {
+      version: 4,
+      items: state.items,
+      deleted: normalizeDeletedItems(state.deleted),
+      savedAt: Date.now()
+    };
   }
 
-  async function ensureSyncGist() {
-    let gistId = getSyncGistId();
-    if (!gistId) {
-      const payload = buildSyncPayload();
-      const body = {
-        description: 'Кинополка sync',
-        public: false,
-        files: { 'sync.json': { filename: 'sync.json', content: utf8ToBase64(JSON.stringify(payload)) } }
-      };
-      const gist = await githubApiFetch('https://api.github.com/gists', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body)
-      });
-      gistId = gist.id;
-      setSyncGistId(gistId);
+  function parseSyncFileContent(content) {
+    const value = String(content || '').trim();
+    if (!value) throw new Error('Файл sync.json пустой');
+    try {
+      const parsed = JSON.parse(value);
+      if (parsed && Array.isArray(parsed.items)) return parsed;
+    } catch (e) {}
+    try {
+      const parsed = JSON.parse(base64ToUtf8(value));
+      if (parsed && Array.isArray(parsed.items)) return parsed;
+    } catch (e) {}
+    throw new Error('Не удалось прочитать данные в GitHub Gist');
+  }
+
+  async function listSyncGists() {
+    const matches = [];
+    for (let page = 1; page <= 20; page++) {
+      const list = await githubApiFetch('https://api.github.com/gists?per_page=100&page=' + page);
+      if (!Array.isArray(list)) throw new Error('GitHub вернул некорректный список Gist');
+      for (const gist of list) {
+        if (gist && gist.public === false && gist.description === SYNC_GIST_DESCRIPTION && gist.files && gist.files['sync.json']) {
+          matches.push(gist);
+        }
+      }
+      if (list.length < 100) break;
     }
-    return gistId;
+    return matches;
   }
 
-  async function fetchRemoteSync() {
-    const gistId = await ensureSyncGist();
-    const gist = await githubApiFetch('https://api.github.com/gists/' + gistId);
+  async function createSyncGist() {
+    const payload = buildSyncPayload();
+    const body = {
+      description: SYNC_GIST_DESCRIPTION,
+      public: false,
+      files: { 'sync.json': { filename: 'sync.json', content: utf8ToBase64(JSON.stringify(payload)) } }
+    };
+    const gist = await githubApiFetch('https://api.github.com/gists', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    if (!gist || !gist.id) throw new Error('GitHub не вернул ID созданного Gist');
+    setSyncGistId(gist.id);
+    return gist.id;
+  }
+
+  async function readSyncGist(gistId) {
+    const gist = await githubApiFetch('https://api.github.com/gists/' + encodeURIComponent(gistId));
     const file = gist.files && gist.files['sync.json'];
-    if (!file || !file.content) return null;
-    return JSON.parse(base64ToUtf8(file.content));
+    if (!file || !file.content) throw new Error('В одном из Gist нет файла sync.json');
+    if (file.truncated) throw new Error('Файл синхронизации слишком большой для чтения через GitHub API');
+    return parseSyncFileContent(file.content);
   }
 
-  function mergeSyncPayload(remoteItems, localItems) {
-    const result = [];
-    const seen = new Set();
-    for (const item of localItems) {
-      seen.add(item.id);
-      const remote = remoteItems.find((entry) => entry.id === item.id);
-      if (remote && remote.updatedAt > item.updatedAt) {
-        result.push(remote);
-      } else {
-        result.push(item);
+  async function discoverSyncGists() {
+    const found = await listSyncGists();
+    if (!found.length) {
+      const gistId = await createSyncGist();
+      return { gistId, payloads: [buildSyncPayload()] };
+    }
+
+    // В старой версии каждое устройство могло создать свой Gist.
+    // Собираем данные из всех таких Gist, чтобы ничего не потерять при переходе.
+    found.sort((a, b) => {
+      const aTime = Date.parse(a.created_at || '') || 0;
+      const bTime = Date.parse(b.created_at || '') || 0;
+      return aTime - bTime || String(a.id).localeCompare(String(b.id));
+    });
+
+    const gistId = found[0].id;
+    const payloads = [];
+    for (const gist of found) {
+      payloads.push(await readSyncGist(gist.id));
+    }
+    setSyncGistId(gistId);
+    return { gistId, payloads };
+  }
+
+  function itemSyncVersion(item) {
+    const value = Number(item && (item.updatedAt || item.createdAt));
+    return Number.isFinite(value) && value > 0 ? value : 0;
+  }
+
+  function mergeSyncPayload(remotePayloads, localItems, localDeleted) {
+    const itemsById = new Map();
+    const deletedById = new Map();
+    const payloads = [...(Array.isArray(remotePayloads) ? remotePayloads : []), {
+      items: localItems,
+      deleted: localDeleted
+    }];
+
+    for (const payload of payloads) {
+      if (!payload || typeof payload !== 'object') continue;
+      const items = Array.isArray(payload.items) ? payload.items : [];
+      for (const item of items) {
+        if (!item || typeof item.id !== 'string' || !item.id) continue;
+        const current = itemsById.get(item.id);
+        if (!current || itemSyncVersion(item) >= itemSyncVersion(current)) {
+          itemsById.set(item.id, item);
+        }
+      }
+      for (const deleted of normalizeDeletedItems(payload.deleted)) {
+        const current = deletedById.get(deleted.id);
+        if (!current || deleted.deletedAt > current.deletedAt) deletedById.set(deleted.id, deleted);
       }
     }
-    for (const item of remoteItems) {
-      if (seen.has(item.id)) continue;
-      seen.add(item.id);
-      result.push(item);
+
+    const mergedItems = [];
+    for (const [id, item] of itemsById) {
+      const tombstone = deletedById.get(id);
+      if (tombstone && tombstone.deletedAt >= itemSyncVersion(item)) continue;
+      mergedItems.push(item);
+      if (tombstone) deletedById.delete(id);
     }
-    return result;
+
+    return {
+      items: mergedItems.map(normalizeItem).filter(Boolean),
+      deleted: Array.from(deletedById.values())
+    };
   }
 
-  async function pushSyncPayload() {
+  async function pushSyncPayload(gistId) {
+    if (!gistId) throw new Error('Не найден общий Gist для синхронизации');
     const payload = buildSyncPayload();
-    const gistId = await ensureSyncGist();
-    const gist = await githubApiFetch('https://api.github.com/gists/' + gistId);
-    const files = gist.files || {};
-    files['sync.json'] = { filename: 'sync.json', content: utf8ToBase64(JSON.stringify(payload)) };
-    await githubApiFetch('https://api.github.com/gists/' + gistId, {
-      method: 'PUT',
+    const body = {
+      files: {
+        'sync.json': {
+          filename: 'sync.json',
+          content: utf8ToBase64(JSON.stringify(payload))
+        }
+      }
+    };
+    await githubApiFetch('https://api.github.com/gists/' + encodeURIComponent(gistId), {
+      method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(gist)
+      body: JSON.stringify(body)
     });
   }
 
   async function syncWithRemote() {
-    let remote = null;
-    try {
-      remote = await fetchRemoteSync();
-    } catch (error) {
-      const msg = error && error.message ? error.message : '';
-      if (/not found/i.test(msg) && getSyncGistId()) {
-        // Сохранённый gistId недоступен для этого токена/удалён — создаём новый gist.
-        setSyncGistId('');
-        remote = { items: [] };
-      } else if (/not found/i.test(msg)) {
-        const status = error && error.status ? ' (HTTP ' + error.status + ')' : '';
-        throw new Error('Not Found' + status + ' — проверьте, что у токена есть право gist (scope "gist").');
-      } else {
-        throw error;
-      }
-    }
-    if (!remote || !Array.isArray(remote.items)) {
-      throw new Error('В гисте нет данных синхронизации');
-    }
-    const merged = mergeSyncPayload(remote.items, state.items);
-    state.items = merged.map(normalizeItem).filter(Boolean);
+    const { gistId, payloads } = await discoverSyncGists();
+    const merged = mergeSyncPayload(payloads, state.items, state.deleted);
+    state.items = merged.items;
+    state.deleted = merged.deleted;
     persist();
-    try {
-      await pushSyncPayload();
-    } catch (error) {
-      const msg = error && error.message ? error.message : '';
-      if (/not found/i.test(msg)) {
-        const status = error && error.status ? ' (HTTP ' + error.status + ')' : '';
-        throw new Error('Not Found' + status + ' — проверьте, что у токена есть право gist (scope "gist").');
-      }
-      throw error;
-    }
+    await pushSyncPayload(gistId);
     render();
     showToast('Синхронизировано с GitHub');
   }
@@ -2611,6 +2713,10 @@
         return;
       }
 
+      for (const item of added) {
+        clearDeletedItem(item.id);
+        item.updatedAt = Math.max(Date.now(), Number(item.updatedAt) || 0);
+      }
       state.items.push(...added);
       state.highlightId = added[0].id;
       persist();
@@ -2621,6 +2727,8 @@
         actionLabel: 'Отменить',
         onAction: () => {
           const addedIds = new Set(added.map((item) => item.id));
+          const deletedAt = Date.now();
+          for (const item of added) recordDeletedItem(item.id, Math.max(deletedAt, (Number(item.updatedAt) || 0) + 1));
           state.items = state.items.filter((item) => !addedIds.has(item.id));
           persist();
           render();
@@ -2655,6 +2763,7 @@
   function init() {
     const prefs = loadPrefs();
     state.items = loadItems();
+    state.deleted = loadDeletedItems();
     state.sort = prefs.sort;
     state.view = prefs.view;
     el.sort.value = state.sort;
